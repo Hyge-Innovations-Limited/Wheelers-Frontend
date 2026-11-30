@@ -15,6 +15,8 @@ export interface AdminSessionUser {
   role: AdminRole;
   /** The code in the hidden mark on every page, which traces a leaked screenshot back to this admin. */
   markCode: string | null;
+  /** May write the blog: owners, and staff an owner let in (Team). The server checks too. */
+  canBlog: boolean;
 }
 
 /**

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { APP_STORE_URL, COMMUNITY_URL, HYGE_URL, PLAY_STORE_URL, SOCIAL_LINKS, WHATSAPP_URL } from "@/lib/landing-links";
 
-export default function LandingFooter() {
+export default function LandingFooter({ home = "" }: { home?: string }) {
   return (
     <footer className="wh-footer">
       <div className="wh-container wh-footer-grid" data-wh-reveal="1">
@@ -30,7 +30,7 @@ export default function LandingFooter() {
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Book on WhatsApp</a>
           <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">Wheelers for iPhone</a>
           <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">Wheelers for Android</a>
-          <a href="#how">How it works</a>
+          <a href={`${home}#how`}>How it works</a>
         </div>
 
         <div className="wh-footer-col wh-footer-col--community">
@@ -61,6 +61,7 @@ export default function LandingFooter() {
         <div className="wh-footer-col">
           <span className="wh-footer-col-title">Help</span>
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Chat with support</a>
+          <Link href="/blog">Blog</Link>
           <Link href="/drivers">Drive with Wheelers</Link>
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Service</Link>

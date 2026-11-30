@@ -20,6 +20,7 @@ interface TeamAdmin {
   username: string;
   name: string;
   role: AdminRole;
+  canBlog: boolean;
   markCode: string;
   lastSeenAt: string | null;
   today: number;
@@ -130,6 +131,17 @@ export default function TeamPage() {
     }
   }
 
+  async function changeBlog(target: TeamAdmin, allowed: boolean) {
+    setRoleError(null);
+    try {
+      await adminJson(`/admin/blog/access/${target.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ allowed }) });
+      team.refresh();
+      void load(false);
+    } catch (e) {
+      setRoleError(e instanceof Error ? e.message : "Could not change that.");
+    }
+  }
+
   async function trace() {
     const clean = code.trim().toUpperCase().replace(/^WH\s*/, "").slice(0, 6);
     if (!clean) return;
@@ -183,7 +195,7 @@ export default function TeamPage() {
             <TableWrap>
               <table className="admin-table">
                 <thead>
-                  <tr><th>Admin</th><th>Role</th><th>Last seen</th><th>Today</th><th>Flags (7 days)</th><th>Mark code</th></tr>
+                  <tr><th>Admin</th><th>Role</th><th>Blog</th><th>Last seen</th><th>Today</th><th>Flags (7 days)</th><th>Mark code</th></tr>
                 </thead>
                 <tbody>
                   {admins.map((a) => (
@@ -200,6 +212,11 @@ export default function TeamPage() {
                           <option value="STAFF">Staff</option>
                           <option value="SUPPORT">Support</option>
                         </select>
+                      </td>
+                      <td>
+                        {a.role === "OWNER" ? "Yes" : a.role === "STAFF" ? (
+                          <input type="checkbox" checked={a.canBlog === true} onChange={(e) => void changeBlog(a, e.target.checked)} aria-label={`${a.name} may write the blog`} style={{ width: 20, height: 20 }} />
+                        ) : "—"}
                       </td>
                       <td>{when(a.lastSeenAt)}</td>
                       <td>{a.today}</td>

@@ -153,6 +153,7 @@ const NAV_ITEMS = [
   { href: "/admin/dashboard/drivers", label: "Driver KYC", icon: "drivers" },
   { href: "/admin/dashboard/driver-papers", label: "Driver papers", icon: "drivers" },
   { href: "/admin/dashboard/feed", label: "Feed", icon: "activity" },
+  { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts" },
   { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "activity" },
@@ -349,7 +350,7 @@ export default function AdminPanelLayout({
         </div>
 
         <nav className="admin-sidebar-nav">
-          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => !("ownerOnly" in item && item.ownerOnly) || isOwner)).map((item) => (
+          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!("ownerOnly" in item && item.ownerOnly) || isOwner) && (!("blogOnly" in item && item.blogOnly) || admin?.canBlog))).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -395,7 +396,7 @@ export default function AdminPanelLayout({
 
       <AdminSessionProvider
         value={{
-          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null } : null,
+          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true } : null,
           isOwner,
           isSupport,
         }}
