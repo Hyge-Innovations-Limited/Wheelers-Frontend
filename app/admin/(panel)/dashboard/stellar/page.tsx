@@ -6,6 +6,7 @@ import { buildQuery } from "@/lib/admin-api";
 import { humanise } from "@/lib/admin-format";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { Card, EmptyState, ErrorState, PageHeader, Spinner, StatCard, StatGrid } from "@/components/admin/ui";
+import { EscrowCard } from "@/components/admin/escrow-card";
 import { StellarTable } from "@/components/admin/stellar-table";
 
 const KINDS = ["", "ACCOUNT_OPEN", "FARE", "COMMISSION", "WITHDRAWAL", "OPS_REFILL", "RESET"];
@@ -61,6 +62,8 @@ export default function StellarPage() {
         <StatCard label="Accounts opened" value={String(confirmed("ACCOUNT_OPEN"))} />
         <StatCard label="Waiting / failed / skipped" value={`${waiting} / ${failed} / ${skipped}`} hint="Skipped: the rider's account had too little test XLM" />
       </StatGrid>
+
+      <EscrowCard />
 
       <Card
         title="Transfers"
