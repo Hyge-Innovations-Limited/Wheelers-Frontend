@@ -34,6 +34,8 @@ interface View {
   ratings?: { contract: { id: string; url: string } | null; drivers: Array<Keyed & { name?: string | null; trips: number; ratings: number; rating: number | null }> };
 }
 const xlm = (n: number) => n.toLocaleString("en-NG", { maximumFractionDigits: 4 });
+/** A form field of a set width in a wrapping row (the panel's inputs are full width by default). */
+const field = (width: number) => ({ width, minWidth: 0, flex: "0 0 auto" }) as const;
 const TONE: Record<string, string> = { RELEASED: "green", RESOLVED: "green", CANCELLED: "gray", FAILED: "gray", FROZEN: "red" };
 const CALL: Record<string, string> = { lock: "Lock", arrive: "Arrived", start: "Started", release: "Release", cancel_by_rider: "Rider cancelled", cancel_by_driver: "Driver cancelled", expire: "Freeze", resolve: "Resolved" };
 
@@ -42,19 +44,21 @@ export function EscrowCard() {
   const { data, refresh } = useAdminData<View>("/admin/stellar/escrow", [], { refreshMs: 15_000 });
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** Why a partner or a driver's shares were not taken: said beside those forms, not in the card above them. */
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [partner, setPartner] = useState({ name: "", phone: "", kind: "FLEET_OWNER" });
   const [ask, setAsk] = useState({ driverPhone: "", fleetPartnerId: "", fleetPercent: "", agentPartnerId: "", agentPercent: "" });
   if (!data?.enabled) return null;
 
   /** An owner's change to the shares: sent, then the page read again (the contract takes a few seconds). */
   const post = async (what: "partners" | "splits", body: Record<string, unknown>, done: () => void) => {
-    setBusy(what); setNote(null);
+    setBusy(what); setShareNote(null);
     try {
       await adminJson(`/admin/stellar/escrow/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       done();
       refresh();
     } catch (e) {
-      setNote(e instanceof AdminApiError ? e.message : "That did not work.");
+      setShareNote(e instanceof AdminApiError ? e.message : "That did not work.");
     } finally {
       setBusy(null);
     }
@@ -128,7 +132,7 @@ export function EscrowCard() {
                 <tr key={t.id}>
                   <td style={{ whiteSpace: "nowrap" }}>{new Date(t.createdAt).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}</td>
                   <td><a href={`/admin/dashboard/rides/${t.rideId}`}>Open</a>{t.attempt > 1 ? ` · driver ${t.attempt}` : ""}</td>
-                  <td>{t.amountUsdc} USDC<div style={{ fontSize: 12, color: "#786F68" }}>₦{t.fareNgn.toLocaleString("en-NG")}</div></td>
+                  <td style={{ whiteSpace: "nowrap" }}>{t.amountUsdc} USDC<div style={{ fontSize: 12, color: "#786F68" }}>₦{t.fareNgn.toLocaleString("en-NG")}</div></td>
                   <td>
                     <span className={`admin-badge ${TONE[t.status] ?? "blue"}`}>{t.status.toLowerCase()}</span>
                     {t.cancelledBy ? <div style={{ fontSize: 12, color: "#786F68" }}>by the {t.cancelledBy}</div> : null}
@@ -168,31 +172,32 @@ export function EscrowCard() {
           {isOwner ? (
             <>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                <input className="admin-input" placeholder="Name" value={partner.name} onChange={(e) => setPartner({ ...partner, name: e.target.value })} style={{ maxWidth: 200 }} />
-                <input className="admin-input" placeholder="Phone (optional)" value={partner.phone} onChange={(e) => setPartner({ ...partner, phone: e.target.value })} style={{ maxWidth: 170 }} />
-                <select className="admin-select" value={partner.kind} onChange={(e) => setPartner({ ...partner, kind: e.target.value })}>
+                <input className="admin-input" placeholder="Name" value={partner.name} onChange={(e) => setPartner({ ...partner, name: e.target.value })} style={field(200)} />
+                <input className="admin-input" placeholder="Phone (optional)" value={partner.phone} onChange={(e) => setPartner({ ...partner, phone: e.target.value })} style={field(170)} />
+                <select className="admin-select" style={field(150)} value={partner.kind} onChange={(e) => setPartner({ ...partner, kind: e.target.value })}>
                   <option value="FLEET_OWNER">Fleet owner</option>
                   <option value="AGENT">Agent</option>
                 </select>
                 <button type="button" className="admin-btn-ghost" disabled={busy === "partners" || !partner.name.trim()} onClick={() => void post("partners", partner, () => setPartner({ name: "", phone: "", kind: partner.kind }))}>Add</button>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                <input className="admin-input" placeholder="Driver's phone" value={ask.driverPhone} onChange={(e) => setAsk({ ...ask, driverPhone: e.target.value })} style={{ maxWidth: 170 }} />
-                <select className="admin-select" value={ask.fleetPartnerId} onChange={(e) => setAsk({ ...ask, fleetPartnerId: e.target.value })}>
+                <input className="admin-input" placeholder="Driver's phone" value={ask.driverPhone} onChange={(e) => setAsk({ ...ask, driverPhone: e.target.value })} style={field(170)} />
+                <select className="admin-select" style={field(190)} value={ask.fleetPartnerId} onChange={(e) => setAsk({ ...ask, fleetPartnerId: e.target.value })}>
                   <option value="">No fleet owner</option>
                   {fleets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <input className="admin-input" placeholder="%" inputMode="decimal" value={ask.fleetPercent} disabled={!ask.fleetPartnerId} onChange={(e) => setAsk({ ...ask, fleetPercent: e.target.value.replace(/[^0-9.]/g, "") })} style={{ maxWidth: 70 }} />
-                <select className="admin-select" value={ask.agentPartnerId} onChange={(e) => setAsk({ ...ask, agentPartnerId: e.target.value })}>
+                <input className="admin-input" placeholder="%" inputMode="decimal" value={ask.fleetPercent} disabled={!ask.fleetPartnerId} onChange={(e) => setAsk({ ...ask, fleetPercent: e.target.value.replace(/[^0-9.]/g, "") })} style={field(64)} />
+                <select className="admin-select" style={field(170)} value={ask.agentPartnerId} onChange={(e) => setAsk({ ...ask, agentPartnerId: e.target.value })}>
                   <option value="">No agent</option>
                   {agents.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <input className="admin-input" placeholder="%" inputMode="decimal" value={ask.agentPercent} disabled={!ask.agentPartnerId} onChange={(e) => setAsk({ ...ask, agentPercent: e.target.value.replace(/[^0-9.]/g, "") })} style={{ maxWidth: 70 }} />
+                <input className="admin-input" placeholder="%" inputMode="decimal" value={ask.agentPercent} disabled={!ask.agentPartnerId} onChange={(e) => setAsk({ ...ask, agentPercent: e.target.value.replace(/[^0-9.]/g, "") })} style={field(64)} />
                 <button type="button" className="admin-btn-ghost" disabled={busy === "splits" || !ask.driverPhone.trim()}
                   onClick={() => void post("splits", { driverPhone: ask.driverPhone, fleetPartnerId: ask.fleetPartnerId || null, fleetPercent: ask.fleetPartnerId ? ask.fleetPercent : 0, agentPartnerId: ask.agentPartnerId || null, agentPercent: ask.agentPartnerId ? ask.agentPercent : 0 }, () => setAsk({ driverPhone: "", fleetPartnerId: "", fleetPercent: "", agentPartnerId: "", agentPercent: "" }))}>
                   Set shares
                 </button>
               </div>
+              {shareNote ? <span style={{ color: "#B00020", fontWeight: 600 }}>{shareNote}</span> : null}
             </>
           ) : null}
         </div>
