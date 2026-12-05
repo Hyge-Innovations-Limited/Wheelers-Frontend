@@ -1,6 +1,6 @@
 import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNav from "@/components/landing/LandingNav";
-import type { PartyEvent } from "@/lib/events";
+import type { ListedEvent } from "@/lib/events";
 import EventList from "./EventList";
 
 /** Christmas balls hanging from the top right, as the marketer drew them. December only. */
@@ -30,14 +30,14 @@ function ChristmasBalls() {
   );
 }
 
-export default function EventsView({ events, december }: { events: PartyEvent[]; december: boolean }) {
+export default function EventsView({ events, december }: { events: ListedEvent[]; december: boolean }) {
   return (
     <div className="we">
       <LandingNav home="/" />
       <main className="we-main">
         <div className={`wh-container we-head${december ? " we-head--balls" : ""}`}>
           {december ? <ChristmasBalls /> : null}
-          <h1>Lagos parties this <span className="wh-serif">December</span></h1>
+          <h1>Lagos this <span className="wh-serif">December</span></h1>
           <p>Get your ticket. Book your ride on WhatsApp.</p>
         </div>
         <div className="wh-container we-list">

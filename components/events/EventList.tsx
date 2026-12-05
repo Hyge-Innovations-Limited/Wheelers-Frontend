@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { SOCIAL_LINKS } from "@/lib/landing-links";
-import { eventDay, eventTime, rideUrl, type PartyEvent } from "@/lib/events";
+import { eventDay, eventPrice, eventTime, rideUrl, type EventKind, type ListedEvent } from "@/lib/events";
+import { track } from "@/lib/track";
 
 /** The socials this phone has already opened from the follow sheet. */
 const FOLLOWED_KEY = "wh_followed";
@@ -15,14 +16,24 @@ const readFollowed = (): string[] => {
   }
 };
 
+const KINDS: { kind: EventKind; label: string }[] = [
+  { kind: "party", label: "Parties" },
+  { kind: "conference", label: "Conferences" },
+];
+
+/** A poster that did not load leaves the card's own tile (the event's name) showing. */
+const dropPoster = (failed: SyntheticEvent<HTMLImageElement>) => { failed.currentTarget.style.display = "none"; };
+
 /**
- * The parties, one row each: Get ticket and Book a ride. Get ticket first asks for a follow on our socials, then
- * goes to the organiser's ticket page; once every social has been opened on this phone it goes straight there.
+ * The events, one card each: the organiser's poster, the day, the price, Get ticket and Book a ride. Get ticket
+ * first asks for a follow on our socials, then goes to the organiser's ticket page; once every social has been
+ * opened on this phone it goes straight there. Each of those taps is counted (lib/track).
  */
-export default function EventList({ events }: { events: PartyEvent[] }) {
+export default function EventList({ events }: { events: ListedEvent[] }) {
   const sheet = useRef<HTMLDialogElement>(null);
-  const [asked, setAsked] = useState<PartyEvent | null>(null);
+  const [asked, setAsked] = useState<ListedEvent | null>(null);
   const [followed, setFollowed] = useState<string[]>([]);
+  const [kind, setKind] = useState<EventKind | "all">("all");
 
   useEffect(() => {
     const dialog = sheet.current;
@@ -32,40 +43,77 @@ export default function EventList({ events }: { events: PartyEvent[] }) {
   }, [asked]);
 
   const follow = (name: string) => {
+    track("events_follow", { social: name });
     const next = followed.includes(name) ? followed : [...followed, name];
     setFollowed(next);
     try { window.localStorage.setItem(FOLLOWED_KEY, JSON.stringify(next)); } catch { /* a private window: asked again next time */ }
   };
   /** Get ticket: straight to the ticket page when this phone has opened every social; the follow sheet otherwise. */
-  const getTicket = (event: PartyEvent): boolean => {
+  const getTicket = (event: ListedEvent): boolean => {
+    track("events_get_ticket", { event: event.id });
     const kept = readFollowed();
-    if (SOCIAL_LINKS.every((link) => kept.includes(link.name))) return true;
+    if (SOCIAL_LINKS.every((link) => kept.includes(link.name))) {
+      track("events_ticket_opened", { event: event.id });
+      return true;
+    }
     setFollowed(kept);
     setAsked(event);
     return false;
   };
 
-  if (events.length === 0) return <p className="we-none">No parties listed right now.</p>;
+  if (events.length === 0) return <p className="we-none">No events listed right now.</p>;
+
+  const kinds = KINDS.filter((each) => events.some((event) => event.kind === each.kind));
+  const shown = kinds.length > 1 && kind !== "all" ? events.filter((event) => event.kind === kind) : events;
 
   return (
     <>
-      <ul className="we-table">
-        {events.map((event) => {
+      {kinds.length > 1 ? (
+        <div className="we-kinds" role="group" aria-label="Show">
+          {[{ kind: "all" as const, label: "All" }, ...kinds].map((each) => (
+            <button key={each.kind} type="button" className="we-kind-pick" aria-pressed={kind === each.kind} onClick={() => setKind(each.kind)}>
+              {each.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <ul className="we-grid">
+        {shown.map((event) => {
           const day = eventDay(event.date);
+          const price = event.price ? eventPrice(event.price) : null;
           return (
-            <li key={event.id} className="we-row">
-              <span className="we-date">
-                <span className="we-date-week">{day.weekday}</span>
-                <span className="we-date-day">{day.day}</span>
-                <span className="we-date-month">{day.month}</span>
-              </span>
-              <span className="we-words">
+            <li key={event.id} className="we-card">
+              <div className="we-poster">
+                <span className="we-poster-none" aria-hidden="true">{event.name}</span>
+                {event.image ? (
+                  <>
+                    {/* The organiser's own poster from their address: not ours to copy or resize. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="we-poster-back" src={event.image} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={dropPoster} />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="we-poster-img" src={event.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={dropPoster} />
+                  </>
+                ) : null}
+                <span className="we-date">
+                  <span className="we-date-week">{day.weekday}</span>
+                  <span className="we-date-day">{day.day}</span>
+                  <span className="we-date-month">{day.month}</span>
+                </span>
+                {event.kind === "conference" ? <span className="we-kind">Conference</span> : null}
+              </div>
+              <div className="we-words">
                 <strong>{event.name}</strong>
                 {event.act ? <span className="we-act">{event.act}</span> : null}
                 <span className="we-where">{event.time ? `${eventTime(event.time)} · ` : ""}{event.venue}, {event.area}</span>
-              </span>
-              <span className="we-price">{event.price ?? ""}</span>
-              <span className="we-acts">
+                {price ? (
+                  <span className="we-price">
+                    {price.lead ? <span className="we-price-lead">{price.lead}</span> : null}
+                    {price.amount}
+                  </span>
+                ) : null}
+              </div>
+              <div className="we-acts">
                 <a
                   href={event.ticketUrl}
                   target="_blank"
@@ -75,11 +123,17 @@ export default function EventList({ events }: { events: PartyEvent[] }) {
                 >
                   Get ticket
                 </a>
-                <a href={rideUrl(event)} target="_blank" rel="noopener noreferrer" className="wh-btn wh-btn-mono wh-btn-wa">
+                <a
+                  href={rideUrl(event)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="wh-btn wh-btn-mono wh-btn-wa"
+                  onClick={() => track("events_book_ride", { event: event.id })}
+                >
                   <span className="wh-brand-icon wh-brand-icon--whatsapp" aria-hidden="true" />
                   Book a ride
                 </a>
-              </span>
+              </div>
             </li>
           );
         })}
@@ -110,7 +164,13 @@ export default function EventList({ events }: { events: PartyEvent[] }) {
             })}
           </div>
           {asked ? (
-            <a href={asked.ticketUrl} target="_blank" rel="noopener noreferrer" className="wh-btn wh-btn-mono wh-btn-dark we-sheet-go" onClick={() => setAsked(null)}>
+            <a
+              href={asked.ticketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="wh-btn wh-btn-mono wh-btn-dark we-sheet-go"
+              onClick={() => { track("events_ticket_opened", { event: asked.id }); setAsked(null); }}
+            >
               Continue to tickets
             </a>
           ) : null}

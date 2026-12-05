@@ -1,4 +1,4 @@
-/* Events (Timi, 5 Dec 2026): Lagos parties, from the marketer's sketch, in the landing page's colours and face. */
+/* Events (Timi, 5 Dec 2026): Lagos parties and conferences, from the marketer's sketch, in the landing page's colours and face. */
 .we { min-height: 100vh; display: flex; flex-direction: column; }
 .we-main { flex: 1; }
 /* The landing page reveals these as it scrolls; here they are simply there. */
@@ -15,37 +15,64 @@
 @keyframes we-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .we-ball { animation: none; } }
 
-/* The table of parties. */
+/* Parties or conferences. */
+.we-kinds { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 24px; }
+.we-kind-pick { min-height: 44px; padding: 0 18px; border: 2.5px solid var(--wh-ink); border-radius: 999px; background: #fff; color: var(--wh-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.we-kind-pick:hover { background: var(--wh-peach); }
+.we-kind-pick[aria-pressed="true"] { background: var(--wh-ink); color: var(--wh-cream); }
+
+/* The events, a card each. */
 .we-list { padding-bottom: 80px; }
 .we-none { color: var(--wh-muted); }
-.we-table { margin: 0; padding: 0; list-style: none; border: 2.5px solid var(--wh-ink); border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 var(--wh-ink); overflow: hidden; }
-.we-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 170px auto; align-items: center; gap: 22px; padding: 18px 22px; }
-.we-row + .we-row { border-top: 2.5px solid var(--wh-ink); }
+.we-broken { min-height: 70vh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; }
+.we-grid { margin: 0; padding: 0 4px 4px 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.we-card { display: flex; flex-direction: column; min-width: 0; border: 2.5px solid var(--wh-ink); border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 var(--wh-ink); overflow: hidden; }
 
-.we-date { display: flex; flex-direction: column; align-items: center; width: 64px; border: 2.5px solid var(--wh-ink); border-radius: 12px; overflow: hidden; background: var(--wh-cream); line-height: 1; }
+/* The poster. Under it, always, a tile with the event's name: what shows while the poster loads or when it fails. */
+.we-poster { position: relative; aspect-ratio: 1 / 1; border-bottom: 2.5px solid var(--wh-ink); background: var(--wh-orange); overflow: hidden; }
+.we-poster-none { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 18px; font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; color: var(--wh-ink); }
+.we-poster-back, .we-poster-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.we-poster-back { object-fit: cover; filter: blur(22px) saturate(1.25) brightness(.85); transform: scale(1.2); }
+.we-poster-img { object-fit: contain; }
+
+.we-date { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; align-items: center; width: 58px; border: 2.5px solid var(--wh-ink); border-radius: 12px; overflow: hidden; background: var(--wh-cream); box-shadow: 3px 3px 0 var(--wh-ink); line-height: 1; }
 .we-date-week { align-self: stretch; padding: 5px 0; background: var(--wh-orange); color: var(--wh-ink); border-bottom: 2.5px solid var(--wh-ink); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.we-date-day { padding-top: 7px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
-.we-date-month { padding: 3px 0 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--wh-muted-2); }
+.we-date-day { padding-top: 6px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.we-date-month { padding: 3px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--wh-muted-2); }
+.we-kind { position: absolute; top: 12px; right: 12px; padding: 6px 10px; border: 2.5px solid var(--wh-ink); border-radius: 999px; background: var(--wh-cream); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
 
-.we-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.we-words strong { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.we-words { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 18px 0; }
+.we-words strong { font-size: 19px; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .we-act { font-size: 15px; font-weight: 600; color: #A84300; overflow-wrap: anywhere; }
 .we-where { font-size: 14px; color: var(--wh-muted-2); overflow-wrap: anywhere; }
-.we-price { font-size: 15px; font-weight: 700; }
-.we-acts { display: flex; gap: 12px; }
-.we-acts .wh-btn { min-height: 46px; white-space: nowrap; cursor: pointer; }
+.we-price { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.we-price-lead { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--wh-muted-2); }
+.we-acts { display: flex; gap: 12px; padding: 16px 22px 22px 18px; }
+.we-acts .wh-btn { flex: 1; min-height: 46px; padding-left: 10px; padding-right: 10px; white-space: nowrap; cursor: pointer; }
 .we-acts .wh-brand-icon { width: 16px; height: 16px; }
 
 @media (max-width: 1040px) {
-  .we-row { grid-template-columns: 64px minmax(0, 1fr); gap: 12px 16px; padding: 18px 16px; align-items: start; }
-  .we-price { grid-column: 2; }
-  .we-price:empty { display: none; }
-  .we-acts { grid-column: 1 / -1; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; }
-  .we-acts .wh-btn { flex: 1; padding-left: 10px; padding-right: 10px; }
+  .we-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 }
+/* On a phone: a small card, the poster beside the words, the day as a band under the poster. */
 @media (max-width: 640px) {
   .we-head { padding-top: 36px; padding-bottom: 24px; }
   .we-list { padding-bottom: 56px; }
+  .we-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .we-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); }
+  .we-poster { aspect-ratio: auto; min-height: 156px; border-bottom: 0; border-right: 2.5px solid var(--wh-ink); }
+  .we-poster-none { padding: 10px 10px 36px; font-size: 15px; }
+  .we-poster-back { display: none; }
+  .we-poster-img { object-fit: cover; }
+  .we-date { top: auto; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; justify-content: center; gap: 4px; padding: 6px 2px; border-width: 2.5px 0 0; border-radius: 0; box-shadow: none; background: var(--wh-orange); }
+  .we-date-week, .we-date-day, .we-date-month { align-self: auto; padding: 0; border: 0; background: none; color: var(--wh-ink); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .we-kind { top: 8px; left: 8px; right: auto; padding: 4px 6px; border-width: 2px; font-size: 9px; }
+  .we-words { padding: 12px 14px; }
+  .we-words strong { font-size: 16px; }
+  .we-act { font-size: 14px; }
+  .we-where { font-size: 13px; }
+  .we-price { padding-top: 8px; font-size: 19px; }
+  .we-acts { grid-column: 1 / -1; padding: 14px 18px 18px 14px; border-top: 2.5px solid var(--wh-ink); }
 }
 
 /* Get ticket: follow us first. */

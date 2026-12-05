@@ -5,10 +5,10 @@ import { eventsNow } from "@/lib/events";
 import "../../styles/landing.css";
 import "../../styles/events.css";
 
-// A party leaves the list the morning after it: the page is made again every hour.
+// An event leaves the list the morning after it: the page is made again every hour.
 export const revalidate = 3600;
 
-const description = "Lagos parties this December. Get your ticket and book your ride on WhatsApp.";
+const description = "Parties and conferences in Lagos this December. Get your ticket and book your ride on WhatsApp.";
 export const metadata: Metadata = {
   title: "Events",
   description,
