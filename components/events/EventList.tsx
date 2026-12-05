@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
 import { SOCIAL_LINKS } from "@/lib/landing-links";
 import { eventDay, eventPrice, eventTime, rideUrl, type EventKind, type ListedEvent } from "@/lib/events";
 import { track } from "@/lib/track";
@@ -62,6 +62,32 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
     return false;
   };
 
+  /**
+   * Cards pop up as they come into view. The ones on screen when the page opens rise by themselves (plain CSS, so
+   * nothing is ever hidden when this script does not run); the ones further down wait for the scroll.
+   */
+  const grid = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = grid.current;
+    if (!list || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.remove("is-waiting");
+        seen.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px" });
+    for (const card of list.querySelectorAll<HTMLElement>(".we-card")) {
+      if (card.getBoundingClientRect().top < window.innerHeight) continue;
+      card.classList.add("is-waiting");
+      seen.observe(card);
+    }
+    return () => {
+      seen.disconnect();
+      for (const card of list.querySelectorAll(".we-card.is-waiting")) card.classList.remove("is-waiting");
+    };
+  }, [kind]);
+
   if (events.length === 0) return <p className="we-none">No events listed right now.</p>;
 
   /** The ticket page opens only once every social has been opened from the sheet (Timi, 5 Dec: compulsory). */
@@ -81,12 +107,12 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
         </div>
       ) : null}
 
-      <ul className="we-grid">
-        {shown.map((event) => {
+      <ul className="we-grid" ref={grid}>
+        {shown.map((event, index) => {
           const day = eventDay(event.date);
           const price = event.price ? eventPrice(event.price) : null;
           return (
-            <li key={event.id} className="we-card">
+            <li key={event.id} className="we-card" style={{ "--we-i": index % 3 } as CSSProperties}>
               <div className="we-poster">
                 <span className="we-poster-none" aria-hidden="true">{event.name}</span>
                 {event.image ? (

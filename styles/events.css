@@ -9,11 +9,46 @@
 .we-head p { font-size: 17px; color: var(--wh-muted); }
 .we-head--balls { padding-right: clamp(150px, 26vw, 260px); }
 
-/* The Christmas balls, top right. */
+/* The Christmas balls, top right: pendulums. Each group is drawn around its own hanging point, so a turn is about
+   that point. They drop in, then swing for good; a touch gives one a push that dies away. */
 .we-balls { position: absolute; top: 0; right: 24px; width: clamp(120px, 22vw, 220px); height: auto; pointer-events: none; overflow: visible; }
-.we-ball { transform-box: view-box; animation: we-sway 4.2s ease-in-out infinite alternate; }
-@keyframes we-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@media (prefers-reduced-motion: reduce) { .we-ball { animation: none; } }
+.we-ball-drop { animation: we-drop .95s cubic-bezier(.3, .7, .3, 1) backwards; }
+.we-ball-sway { animation: we-sway 2s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+.we-ball-push { pointer-events: auto; cursor: grab; }
+.we-ball-push.is-pushed { animation: we-push 2.8s ease-in-out; }
+@keyframes we-drop { 0% { transform: translateY(-230px); } 58% { transform: translateY(0); } 76% { transform: translateY(-12px); } 100% { transform: translateY(0); } }
+@keyframes we-sway { from { transform: rotate(calc(var(--we-swing, 4deg) * -1)); } to { transform: rotate(var(--we-swing, 4deg)); } }
+@keyframes we-push { 0% { transform: rotate(0); } 10% { transform: rotate(15deg); } 28% { transform: rotate(-11deg); } 46% { transform: rotate(7.5deg); } 64% { transform: rotate(-4.5deg); } 80% { transform: rotate(2.2deg); } 92% { transform: rotate(-.8deg); } 100% { transform: rotate(0); } }
+
+/* December, behind everything: snow, and Santa crossing now and then. */
+.we { position: relative; isolation: isolate; }
+.we-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.we-flake { position: absolute; top: -14px; border-radius: 50%; background: #FFD9B0; animation: we-snow 22s linear infinite; }
+.we-flake:nth-child(3n) { background: #fff; box-shadow: 0 0 0 1.5px #FFE3C7; }
+@keyframes we-snow { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--we-drift, 20px), 55vh, 0); } 100% { transform: translate3d(0, 110vh, 0); } }
+.we-santa { position: absolute; left: 0; top: clamp(96px, 15vh, 150px); width: clamp(190px, 24vw, 330px); animation: we-fly 26s linear 1.4s infinite backwards; }
+.we-santa-bob { animation: we-bob 2.6s ease-in-out infinite alternate; }
+.we-santa-art { display: block; width: 100%; height: auto; overflow: visible; }
+.we-santa-ink { fill: #F9CFA2; stroke: #F9CFA2; stroke-linecap: round; stroke-linejoin: round; }
+.we-santa-ink :is(ellipse, circle) { stroke: none; }
+.we-deer { transform-origin: 30px 30px; animation: we-gallop .62s ease-in-out infinite alternate; }
+.we-deer-nose { fill: var(--wh-orange); stroke: none; }
+.we-santa-hat { fill: #FFA24D; }
+.we-santa-trail { fill: #FFC88F; animation: we-twinkle 1.1s ease-in-out infinite alternate; }
+/* Across in the first half of the time, then out of sight until the next crossing. */
+@keyframes we-fly { 0% { transform: translate3d(-115%, 46px, 0) rotate(-7deg); } 50% { transform: translate3d(100vw, -34px, 0) rotate(-7deg); } 100% { transform: translate3d(100vw, -34px, 0) rotate(-7deg); } }
+@keyframes we-bob { from { transform: translateY(-7px); } to { transform: translateY(7px); } }
+@keyframes we-gallop { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
+@keyframes we-twinkle { from { opacity: .25; } to { opacity: 1; } }
+
+/* The heading comes up as the page opens. */
+.we-head > :is(h1, p) { animation: we-rise .7s cubic-bezier(.2, .8, .25, 1) backwards; }
+.we-head > p { animation-delay: .12s; }
+.we-kinds { animation: we-rise .7s cubic-bezier(.2, .8, .25, 1) .2s backwards; }
+@keyframes we-rise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes we-stamp { 0% { opacity: 0; transform: scale(1.7) rotate(-14deg); } 60% { opacity: 1; transform: scale(.94) rotate(3deg); } 100% { opacity: 1; transform: none; } }
+@keyframes we-tick { 0% { transform: scale(0); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes we-unlock { 0% { transform: scale(.94); } 45% { transform: scale(1.04); } 100% { transform: none; } }
 
 /* Parties or conferences. */
 .we-kinds { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 24px; }
@@ -27,6 +62,15 @@
 .we-broken { min-height: 70vh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; }
 .we-grid { margin: 0; padding: 0 4px 4px 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 .we-card { display: flex; flex-direction: column; min-width: 0; border: 2.5px solid var(--wh-ink); border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 var(--wh-ink); overflow: hidden; }
+/* A card pops up when it comes into view (one after the other across a row), and lifts under the mouse. */
+.we-card { animation: we-rise .6s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay: calc(var(--we-i, 0) * 90ms + 240ms); transition: transform .18s ease, box-shadow .18s ease; }
+.we-card.is-waiting { opacity: 0; animation: none; }
+.we-card:not(.is-waiting) .we-date { animation: we-stamp .5s cubic-bezier(.2, .8, .3, 1.2) backwards; animation-delay: calc(var(--we-i, 0) * 90ms + 520ms); }
+@media (hover: hover) {
+  .we-card:hover { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--wh-ink); }
+  .we-card:hover .we-poster-img { transform: scale(1.04); }
+}
+.we-poster-img { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
 
 /* The poster. Under it, always, a tile with the event's name: what shows while the poster loads or when it fails. */
 .we-poster { position: relative; aspect-ratio: 1 / 1; border-bottom: 2.5px solid var(--wh-ink); background: var(--wh-orange); overflow: hidden; }
@@ -65,6 +109,8 @@
   .we-poster-back { display: none; }
   .we-poster-img { object-fit: cover; }
   .we-date { top: auto; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; justify-content: center; gap: 4px; padding: 6px 2px; border-width: 2.5px 0 0; border-radius: 0; box-shadow: none; background: var(--wh-orange); }
+  .we-card:not(.is-waiting) .we-date { animation: none; }
+  .we-card { animation-delay: 240ms; }
   .we-date-week, .we-date-day, .we-date-month { align-self: auto; padding: 0; border: 0; background: none; color: var(--wh-ink); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .we-kind { top: 8px; left: 8px; right: auto; padding: 4px 6px; border-width: 2px; font-size: 9px; }
   .we-words { padding: 12px 14px; }
@@ -92,5 +138,15 @@
 .we-follow-go { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A84300; }
 .we-follow.is-done { background: var(--wh-peach); }
 .we-follow.is-done .we-follow-go { color: var(--wh-muted-2); }
+.we-follow-go { display: inline-block; }
+.we-follow.is-done .we-follow-go { animation: we-tick .35s cubic-bezier(.2, .8, .3, 1.3); }
+.wh a.we-sheet-go { animation: we-unlock .45s cubic-bezier(.2, .8, .3, 1.2); }
 .we-sheet-go { min-height: 52px; margin: 0 4px 4px 0; cursor: pointer; }
 .wh .we-sheet-go:disabled, .wh .we-sheet-go:disabled:hover { background: var(--wh-sand); color: var(--wh-muted); box-shadow: none; transform: none; cursor: not-allowed; }
+
+/* Someone who asked their phone for less motion gets a still page: no snow, no sleigh, nothing waiting to appear. */
+@media (prefers-reduced-motion: reduce) {
+  .we-sky { display: none; }
+  .we *, .we *::before, .we *::after { animation: none !important; transition: none !important; }
+  .we-card.is-waiting { opacity: 1; }
+}
