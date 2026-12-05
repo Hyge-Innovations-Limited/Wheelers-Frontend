@@ -16,6 +16,7 @@ export const SOCIAL_LINKS = [
   { name: "TikTok", icon: "tiktok", href: "https://www.tiktok.com/@_wheelersng" },
   { name: "Instagram", icon: "instagram", href: "https://instagram.com/_wheelersng" },
   { name: "X", icon: "x", href: "https://x.com/_wheelers" },
+  { name: "Facebook", icon: "facebook", href: "https://web.facebook.com/profile.php?id=61595398261535" },
 ] as const;
 
 // The riders' and drivers' community, on WhatsApp.

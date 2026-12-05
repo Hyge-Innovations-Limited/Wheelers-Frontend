@@ -61,6 +61,7 @@ export default function LandingFooter({ home = "" }: { home?: string }) {
         <div className="wh-footer-col">
           <span className="wh-footer-col-title">Help</span>
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Chat with support</a>
+          <Link href="/event">Events</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/drivers">Drive with Wheelers</Link>
           <Link href="/privacy">Privacy Policy</Link>

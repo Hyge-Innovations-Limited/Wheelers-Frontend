@@ -794,6 +794,7 @@
 .wh-brand-icon--tiktok { -webkit-mask-image: url("/brands/tiktok.svg"); mask-image: url("/brands/tiktok.svg"); }
 .wh-brand-icon--instagram { -webkit-mask-image: url("/brands/instagram.svg"); mask-image: url("/brands/instagram.svg"); }
 .wh-brand-icon--x { -webkit-mask-image: url("/brands/x.svg"); mask-image: url("/brands/x.svg"); }
+.wh-brand-icon--facebook { -webkit-mask-image: url("/brands/facebook.svg"); mask-image: url("/brands/facebook.svg"); }
 .wh-brand-icon--whatsapp { -webkit-mask-image: url("/brands/whatsapp.svg"); mask-image: url("/brands/whatsapp.svg"); }
 
 .wh-chip-stellar { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--wh-ink); }

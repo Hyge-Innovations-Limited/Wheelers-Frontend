@@ -1,0 +1,68 @@
+/* Events (Timi, 5 Dec 2026): Lagos parties, from the marketer's sketch, in the landing page's colours and face. */
+.we { min-height: 100vh; display: flex; flex-direction: column; }
+.we-main { flex: 1; }
+/* The landing page reveals these as it scrolls; here they are simply there. */
+.wh .we [data-wh-reveal] { opacity: 1; transform: none; }
+
+.we-head { position: relative; padding-top: 56px; padding-bottom: 32px; display: flex; flex-direction: column; gap: 12px; }
+.we-head h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.08; letter-spacing: -.02em; max-width: 13ch; text-wrap: balance; }
+.we-head p { font-size: 17px; color: var(--wh-muted); }
+.we-head--balls { padding-right: clamp(150px, 26vw, 260px); }
+
+/* The Christmas balls, top right. */
+.we-balls { position: absolute; top: 0; right: 24px; width: clamp(120px, 22vw, 220px); height: auto; pointer-events: none; overflow: visible; }
+.we-ball { transform-box: view-box; animation: we-sway 4.2s ease-in-out infinite alternate; }
+@keyframes we-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .we-ball { animation: none; } }
+
+/* The table of parties. */
+.we-list { padding-bottom: 80px; }
+.we-none { color: var(--wh-muted); }
+.we-table { margin: 0; padding: 0; list-style: none; border: 2.5px solid var(--wh-ink); border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 var(--wh-ink); overflow: hidden; }
+.we-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 170px auto; align-items: center; gap: 22px; padding: 18px 22px; }
+.we-row + .we-row { border-top: 2.5px solid var(--wh-ink); }
+
+.we-date { display: flex; flex-direction: column; align-items: center; width: 64px; border: 2.5px solid var(--wh-ink); border-radius: 12px; overflow: hidden; background: var(--wh-cream); line-height: 1; }
+.we-date-week { align-self: stretch; padding: 5px 0; background: var(--wh-orange); color: var(--wh-ink); border-bottom: 2.5px solid var(--wh-ink); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.we-date-day { padding-top: 7px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.we-date-month { padding: 3px 0 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--wh-muted-2); }
+
+.we-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.we-words strong { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.we-act { font-size: 15px; font-weight: 600; color: #A84300; overflow-wrap: anywhere; }
+.we-where { font-size: 14px; color: var(--wh-muted-2); overflow-wrap: anywhere; }
+.we-price { font-size: 15px; font-weight: 700; }
+.we-acts { display: flex; gap: 12px; }
+.we-acts .wh-btn { min-height: 46px; white-space: nowrap; cursor: pointer; }
+.we-acts .wh-brand-icon { width: 16px; height: 16px; }
+
+@media (max-width: 1040px) {
+  .we-row { grid-template-columns: 64px minmax(0, 1fr); gap: 12px 16px; padding: 18px 16px; align-items: start; }
+  .we-price { grid-column: 2; }
+  .we-price:empty { display: none; }
+  .we-acts { grid-column: 1 / -1; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; }
+  .we-acts .wh-btn { flex: 1; padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 640px) {
+  .we-head { padding-top: 36px; padding-bottom: 24px; }
+  .we-list { padding-bottom: 56px; }
+}
+
+/* Get ticket: follow us first. */
+.we-sheet { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 2.5px solid var(--wh-ink); border-radius: 20px; background: var(--wh-cream); color: var(--wh-ink); box-shadow: 6px 6px 0 var(--wh-ink); font-family: var(--wh-sans); overflow: auto; }
+.we-sheet::backdrop { background: rgba(20, 18, 16, .6); }
+.we-sheet[open] { animation: wh-pop .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .we-sheet[open] { animation: none; } }
+.we-sheet-in { display: flex; flex-direction: column; gap: 18px; padding: 22px; }
+.we-sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.we-sheet-top h2 { font-size: 22px; line-height: 1.2; letter-spacing: -.015em; }
+.we-sheet-x { width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--wh-ink); font: inherit; font-size: 28px; line-height: 1; cursor: pointer; }
+.we-follows { display: flex; flex-direction: column; gap: 10px; }
+.we-follow { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px; border: 2.5px solid var(--wh-ink); border-radius: 12px; background: #fff; font-weight: 600; }
+.wh .we-follow:hover { color: var(--wh-ink); background: var(--wh-peach); }
+.we-follow .wh-brand-icon { width: 20px; height: 20px; }
+.we-follow-name { flex: 1; }
+.we-follow-go { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A84300; }
+.we-follow.is-done { background: var(--wh-peach); }
+.we-follow.is-done .we-follow-go { color: var(--wh-muted-2); }
+.we-sheet-go { min-height: 52px; margin: 0 4px 4px 0; cursor: pointer; }

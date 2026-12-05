@@ -15,6 +15,7 @@ const footerColumns = [
     links: [
       { label: "About", href: "/#riders" },
       { label: "Blog", href: "/blog" },
+      { label: "Events", href: "/event" },
       { label: "Careers", href: "#" },
       { label: "Press", href: "#" },
       { label: "Community", href: "#" },
