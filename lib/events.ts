@@ -22,6 +22,8 @@ export type ListedEvent = {
   price?: string;
   /** The organiser's poster. */
   image?: string;
+  /** The ticket site says every ticket is gone. */
+  soldOut?: boolean;
   ticketUrl: string;
 };
 
@@ -82,13 +84,75 @@ const lagos = (date: string, time: string) => Date.parse(`${date}T${time}:00+01:
 export const stillOn = (event: ListedEvent, now: number) => now < lagos(event.date, "06:00") + 86_400_000;
 
 /** What is still to come, the soonest first; on one day, the earlier start first and one without a time last. */
-export const upcomingEvents = (now: number) =>
-  EVENTS.filter((event) => stillOn(event, now)).sort((a, b) => lagos(a.date, a.time ?? "23:59") - lagos(b.date, b.time ?? "23:59"));
+export const upcomingEvents = (now: number, events: ListedEvent[] = EVENTS) =>
+  events.filter((event) => stillOn(event, now)).sort((a, b) => lagos(a.date, a.time ?? "23:59") - lagos(b.date, b.time ?? "23:59"));
 
-/** What the page shows at this moment: the events still to come, and whether it is December in Lagos. */
-export function eventsNow() {
-  const now = Date.now();
-  return { events: upcomingEvents(now), december: new Intl.DateTimeFormat("en-GB", { month: "numeric", timeZone: "Africa/Lagos" }).format(now) === "12" };
+/** Is it December in Lagos. */
+export const isDecember = (now: number) => new Intl.DateTimeFormat("en-GB", { month: "numeric", timeZone: "Africa/Lagos" }).format(now) === "12";
+
+/**
+ * What the events worker keeps (Wheelers-Backend, apps/api-gateway/src/events): once a day it reads the ticket sites
+ * it is allowed to read, Nairabox and Tivavo. `events` are those on the page; `off` are ticket links taken down,
+ * cancelled, or that the team said no to.
+ */
+export type LiveEvent = {
+  id: string;
+  kind: EventKind;
+  name: string;
+  date: string;
+  time: string;
+  venue: string;
+  area: string;
+  /** "From ₦35,000", "Free"; null when the site gives none. */
+  price: string | null;
+  priceNgn: number | null;
+  soldOut: boolean;
+  image: string | null;
+  ticketUrl: string;
+};
+export type LiveEvents = { events: LiveEvent[]; off: string[] };
+
+/** The figure in a price as written here: "From ₦35,000" is 35000, "Free before 5:30 PM" is 0. */
+const amountOf = (price: string) => {
+  if (/^free/i.test(price)) return 0;
+  const naira = /₦\s*([\d,]+)/.exec(price);
+  return naira ? Number(naira[1].replaceAll(",", "")) : null;
+};
+
+/** The words written here stay ("Free before 5:30 PM") while the site's figure agrees with them. */
+function priceNow(written: string | undefined, live: LiveEvent) {
+  if (live.price === null || live.priceNgn === null) return written;
+  if (!written) return live.price;
+  const was = amountOf(written);
+  return was === null || was === live.priceNgn ? written : live.price;
+}
+
+/**
+ * The list written here, kept true by the worker. One the worker also follows (the same ticket link) keeps its words
+ * and poster from here and takes its day, time, price and sold-out from the ticket site; one taken down, cancelled
+ * or refused leaves; one the team said yes to on Telegram joins. Events from sites the worker may not read (DOT TIX,
+ * Cene, Eventbrite, Luma) stay exactly as written. With nothing from the worker, the list is as written.
+ */
+export function withLive(listed: ListedEvent[], live: LiveEvents | null): ListedEvent[] {
+  if (!live) return listed;
+  const followed = new Map(live.events.map((event) => [event.ticketUrl, event]));
+  const off = new Set(live.off);
+  const written = new Set(listed.map((event) => event.ticketUrl));
+  const kept = listed
+    .filter((event) => !off.has(event.ticketUrl))
+    .map((event): ListedEvent => {
+      const now = followed.get(event.ticketUrl);
+      if (!now) return event;
+      const price = priceNow(event.price, now);
+      return { ...event, date: now.date, time: now.time, soldOut: now.soldOut, ...(price ? { price } : {}) };
+    });
+  const joined = live.events
+    .filter((event) => !written.has(event.ticketUrl) && !off.has(event.ticketUrl))
+    .map((event): ListedEvent => ({
+      id: event.id, kind: event.kind, name: event.name, date: event.date, time: event.time, venue: event.venue, area: event.area,
+      soldOut: event.soldOut, ticketUrl: event.ticketUrl, ...(event.price ? { price: event.price } : {}), ...(event.image ? { image: event.image } : {}),
+    }));
+  return [...kept, ...joined];
 }
 
 const part = (date: string, options: Intl.DateTimeFormatOptions) =>

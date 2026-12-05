@@ -90,6 +90,7 @@
 .we-act { font-size: 15px; font-weight: 600; color: #A84300; overflow-wrap: anywhere; }
 .we-where { font-size: 14px; color: var(--wh-muted-2); overflow-wrap: anywhere; }
 .we-price { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.we-price--out { color: var(--wh-muted-2); }
 .we-price-lead { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--wh-muted-2); }
 .we-acts { display: flex; gap: 12px; padding: 16px 22px 22px 18px; }
 .we-acts .wh-btn { flex: 1; min-height: 46px; padding-left: 10px; padding-right: 10px; white-space: nowrap; cursor: pointer; }

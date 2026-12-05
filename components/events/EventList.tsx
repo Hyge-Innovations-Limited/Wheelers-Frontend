@@ -135,7 +135,9 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
                 <strong>{event.name}</strong>
                 {event.act ? <span className="we-act">{event.act}</span> : null}
                 <span className="we-where">{event.time ? `${eventTime(event.time)} · ` : ""}{event.venue}, {event.area}</span>
-                {price ? (
+                {event.soldOut ? (
+                  <span className="we-price we-price--out">Sold out</span>
+                ) : price ? (
                   <span className="we-price">
                     {price.lead ? <span className="we-price-lead">{price.lead}</span> : null}
                     {price.amount}
