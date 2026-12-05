@@ -26,8 +26,9 @@ const dropPoster = (failed: SyntheticEvent<HTMLImageElement>) => { failed.curren
 
 /**
  * The events, one card each: the organiser's poster, the day, the price, Get ticket and Book a ride. Get ticket
- * first asks for a follow on our socials, then goes to the organiser's ticket page; once every social has been
- * opened on this phone it goes straight there. Each of those taps is counted (lib/track).
+ * first asks for a follow on our socials, and the way to the organiser's ticket page stays shut until every one of
+ * them has been opened; after that, on this phone, Get ticket goes straight there. Each of those taps is counted
+ * (lib/track). A follow itself cannot be seen from a website: opening each social is what is checked.
  */
 export default function EventList({ events }: { events: ListedEvent[] }) {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -63,6 +64,8 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
 
   if (events.length === 0) return <p className="we-none">No events listed right now.</p>;
 
+  /** The ticket page opens only once every social has been opened from the sheet (Timi, 5 Dec: compulsory). */
+  const allFollowed = SOCIAL_LINKS.every((link) => followed.includes(link.name));
   const kinds = KINDS.filter((each) => events.some((event) => event.kind === each.kind));
   const shown = kinds.length > 1 && kind !== "all" ? events.filter((event) => event.kind === kind) : events;
 
@@ -163,7 +166,7 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
               );
             })}
           </div>
-          {asked ? (
+          {asked && allFollowed ? (
             <a
               href={asked.ticketUrl}
               target="_blank"
@@ -173,7 +176,9 @@ export default function EventList({ events }: { events: ListedEvent[] }) {
             >
               Continue to tickets
             </a>
-          ) : null}
+          ) : (
+            <button type="button" className="wh-btn wh-btn-mono wh-btn-dark we-sheet-go" disabled>Follow all to continue</button>
+          )}
         </div>
       </dialog>
     </>

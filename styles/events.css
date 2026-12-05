@@ -93,3 +93,4 @@
 .we-follow.is-done { background: var(--wh-peach); }
 .we-follow.is-done .we-follow-go { color: var(--wh-muted-2); }
 .we-sheet-go { min-height: 52px; margin: 0 4px 4px 0; cursor: pointer; }
+.wh .we-sheet-go:disabled, .wh .we-sheet-go:disabled:hover { background: var(--wh-sand); color: var(--wh-muted); box-shadow: none; transform: none; cursor: not-allowed; }
