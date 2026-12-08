@@ -17,8 +17,8 @@ import { Badge, Card, ErrorState, FilterTabs, PageHeader, Pagination, RefreshBut
 /**
  * What Wheelers earns and what it pays to earn it, for a period.
  *
- * Income is the commission (5% of the trip fare from 21 Oct 2026; 10% from
- * 10 Oct; 4% before), the ₦300 WhatsApp fee from the driver on every ride
+ * Income is the commission (3.5% of the trip fare from 8 Dec 2026; 5% from
+ * 21 Oct; 10% from 10 Oct; 4% before), the ₦300 WhatsApp fee from the driver on every ride
  * from 21 Oct, the booking fee on each wallet ride, and the ₦30 deposit fee. The ₦30 state levy is collected on each ride for Lagos
  * State, so it is shown on its own and never counted as income. Costs are
  * what the platform pays to take in deposits and to send out withdrawals.
@@ -244,7 +244,7 @@ function FeesBody() {
               tone="green"
               href={ledger(null)}
             />
-            <StatCard label="Commission" value={formatNairaCompact(t.commissionNgn)} hint={`5% of the trip fare (10% before 21 Oct, 4% before 10 Oct 2026) on ${formatNumber(t.feeRides)} trips`} href={trips()} />
+            <StatCard label="Commission" value={formatNairaCompact(t.commissionNgn)} hint={`3.5% of the trip fare (5% before 8 Dec, 10% before 21 Oct, 4% before 10 Oct 2026) on ${formatNumber(t.feeRides)} trips`} href={trips()} />
             <StatCard label="WhatsApp fee" value={formatNairaCompact(t.whatsappFeeNgn ?? 0)} hint="₦300 from the driver on every ride from 21 Oct 2026" href={trips()} />
             <StatCard label="Booking fee" value={formatNairaCompact(t.serviceFeeNgn)} hint="₦375 in each rider's fare" href={trips()} />
           </StatGrid>
