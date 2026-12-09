@@ -16,6 +16,7 @@ import {
   statusBadgeClass,
 } from "@/lib/admin-format";
 import { useAdminData, useDebounced } from "@/components/admin/use-admin-data";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import {
   EmptyState,
   ErrorState,
@@ -40,6 +41,9 @@ const SORTS: Array<{ value: Sort; label: string }> = [
 const PAGE_SIZE = 25;
 
 function UsersDirectory() {
+  // Without the "User IDs and details" switch (Team), the list has no IDs and a row does not open.
+  const { admin } = useAdminSession();
+  const canOpen = adminMay(admin, "user-details");
   const router = useRouter();
   const params = useSearchParams();
 
@@ -133,16 +137,26 @@ function UsersDirectory() {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((u) => (
-                  <tr key={u.id} className="admin-row-link">
+                {data.items.map((u, i) => (
+                  <tr key={u.id ?? `row-${i}`} className={canOpen && u.id ? "admin-row-link" : undefined}>
                     <td>
-                      <Link href={`/admin/dashboard/users/${u.id}`} className="admin-user-cell">
-                        <span className="admin-avatar sm">{initialsOf(u.name, "?")}</span>
-                        <span className="admin-user-cell-text">
-                          <strong>{displayName(u)}</strong>
-                          {u.vehicle ? <em>{u.vehicle}</em> : u.username ? <em>@{u.username}</em> : null}
+                      {canOpen && u.id ? (
+                        <Link href={`/admin/dashboard/users/${u.id}`} className="admin-user-cell">
+                          <span className="admin-avatar sm">{initialsOf(u.name, "?")}</span>
+                          <span className="admin-user-cell-text">
+                            <strong>{displayName(u)}</strong>
+                            {u.vehicle ? <em>{u.vehicle}</em> : u.username ? <em>@{u.username}</em> : null}
+                          </span>
+                        </Link>
+                      ) : (
+                        <span className="admin-user-cell">
+                          <span className="admin-avatar sm">{initialsOf(u.name, "?")}</span>
+                          <span className="admin-user-cell-text">
+                            <strong>{displayName(u)}</strong>
+                            {u.vehicle ? <em>{u.vehicle}</em> : u.username ? <em>@{u.username}</em> : null}
+                          </span>
                         </span>
-                      </Link>
+                      )}
                     </td>
                     <td>
                       {/* Most riders arrive through WhatsApp and never set an

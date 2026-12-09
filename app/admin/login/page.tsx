@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminFetch, saveSession } from "@/lib/admin-api";
-import { SUPPORT_HOME } from "@/lib/admin-session";
+import { SUPPORT_HOME, adminDeviceId } from "@/lib/admin-session";
 import "../../../styles/admin.css";
 
 export default function AdminLoginPage() {
@@ -35,6 +35,8 @@ function AdminLoginForm() {
         body: JSON.stringify({
           username: username.trim().toLowerCase(),
           password: password.trim(),
+          // This browser's id: owners see each sign-in's device on Team.
+          deviceId: adminDeviceId(),
         }),
       });
 

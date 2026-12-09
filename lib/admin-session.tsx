@@ -17,6 +17,62 @@ export interface AdminSessionUser {
   markCode: string | null;
   /** May write the blog: owners, and staff an owner let in (Team). The server checks too. */
   canBlog: boolean;
+  /** The areas an owner switched on or off for this admin (Team). Missing on an older saved login: the role's defaults. */
+  access?: AdminAccess;
+}
+
+/**
+ * Areas an owner turns on or off per admin on the Team page (Timi, 9 Dec 2026).
+ * The server refuses a switched-off area whatever the page does; the menu,
+ * links and buttons only follow it.
+ */
+export type AdminSwitch = "users" | "user-details" | "user-actions" | "trip-recordings" | "feed" | "stellar";
+export type AdminAccess = Record<AdminSwitch, boolean>;
+
+export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
+  { key: "users", label: "Users list" },
+  { key: "user-details", label: "User IDs and details" },
+  { key: "user-actions", label: "Freeze and sign out users" },
+  { key: "trip-recordings", label: "Trip recordings" },
+  { key: "feed", label: "Feed" },
+  { key: "stellar", label: "Stellar" },
+];
+
+// What each role had before switches: the server's defaults (api-gateway admin/access.ts).
+const ROLE_DEFAULTS: Record<"STAFF" | "SUPPORT", AdminAccess> = {
+  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true },
+  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false },
+};
+
+/** May this admin use that area? Owners always. */
+export function adminMay(admin: Pick<AdminSessionUser, "role" | "access"> | null | undefined, area: AdminSwitch): boolean {
+  if (!admin) return false;
+  if (admin.role === "OWNER") return true;
+  return (admin.access ?? ROLE_DEFAULTS[admin.role] ?? ROLE_DEFAULTS.STAFF)[area] === true;
+}
+
+/** The area a dashboard page belongs to, or null when no switch covers it. */
+export function switchForPage(pathname: string): AdminSwitch | null {
+  if (pathname === "/admin/dashboard/users") return "users";
+  if (pathname.startsWith("/admin/dashboard/users/")) return "user-details";
+  if (pathname === "/admin/dashboard/recordings" || pathname.startsWith("/admin/dashboard/recordings/")) return "trip-recordings";
+  if (pathname === "/admin/dashboard/feed" || pathname.startsWith("/admin/dashboard/feed/")) return "feed";
+  if (pathname === "/admin/dashboard/stellar" || pathname.startsWith("/admin/dashboard/stellar/")) return "stellar";
+  return null;
+}
+
+/** An id for this browser, sent with each sign-in so the owners' Team page can tell a new device. */
+export function adminDeviceId(): string | null {
+  try {
+    let id = localStorage.getItem("wheelers_admin_device");
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+      localStorage.setItem("wheelers_admin_device", id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
 }
 
 /**

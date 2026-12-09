@@ -16,6 +16,7 @@ import {
   statusBadgeClass,
 } from "@/lib/admin-format";
 import { useAdminData } from "@/components/admin/use-admin-data";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import {
   Card,
   EmptyState,
@@ -32,6 +33,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   const { userId } = use(params);
   const [tab, setTab] = useState<Tab>("rides");
   const { data, error, loading, refresh } = useAdminData<AdminUserDetail>(`/admin/users/${userId}`);
+  // Freeze and sign-out: only admins an owner allows (Team). The server refuses the rest anyway.
+  const { admin } = useAdminSession();
+  const canAct = adminMay(admin, "user-actions");
 
   if (loading && !data) return <Spinner label="Loading profile…" />;
   if (error) return <ErrorState error={error} onRetry={refresh} />;
@@ -92,7 +96,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
               Chose Drive and created an account, but has not sent any documents. They are held on the verification screens and cannot go online.
             </span>
           ) : null}
-          <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} />
+          {canAct ? <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} /> : null}
         </div>
       </div>
 
@@ -192,7 +196,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
       {tab === "money" ? (
         <>
           {data.security ? (
-            <WithdrawalFreeze userId={user.id} security={data.security} onChanged={refresh} />
+            <WithdrawalFreeze userId={user.id} security={data.security} onChanged={refresh} canAct={canAct} />
           ) : null}
 
           {wallet && wallet.byType.length > 0 ? (
@@ -366,10 +370,13 @@ function WithdrawalFreeze({
   userId,
   security,
   onChanged,
+  canAct,
 }: {
   userId: string;
   security: NonNullable<AdminUserDetail["security"]>;
   onChanged: () => void;
+  /** False: the state is shown, with no button. */
+  canAct: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -415,7 +422,7 @@ function WithdrawalFreeze({
           <span>{detail}</span>
           {failure ? <span style={{ color: "var(--adm-red)" }}>{failure}</span> : null}
         </div>
-        {frozen || restricted ? (
+        {!canAct ? null : frozen || restricted ? (
           <button type="button" className="admin-btn-ghost" disabled={busy} onClick={() => void change(false)}>
             {busy ? "Working…" : "Unfreeze"}
           </button>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, Spinner, StatCard, StatGrid, TableWrap } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { adminJson } from "@/lib/admin-api";
-import { useAdminSession, type AdminRole } from "@/lib/admin-session";
+import { ADMIN_SWITCHES, useAdminSession, type AdminAccess, type AdminRole, type AdminSwitch } from "@/lib/admin-session";
 import { BalanceRequestsCard } from "@/components/admin/balance-access";
 
 /**
@@ -26,6 +26,10 @@ interface TeamAdmin {
   today: number;
   flagsThisWeek: number;
   isYou: boolean;
+  /** What they may use, and which switches an owner set (the rest are the role's defaults). Absent on an older backend. */
+  access?: AdminAccess;
+  accessSet?: Partial<AdminAccess>;
+  lastLogin?: { at: string; ip: string | null; device: string | null } | null;
 }
 
 interface ActivityRow {
@@ -60,7 +64,8 @@ const pageName = (page: string | null) => (page ?? "").replace(/^\/admin\/dashbo
 function describe(row: ActivityRow): string {
   const d = row.detail ?? {};
   switch (row.kind) {
-    case "login": return "Signed in";
+    case "login": return `Signed in${d.device ? ` on ${String(d.device)}` : ""}${d.newDevice ? " (new device)" : ""}`;
+    case "access-change": return `Changed what ${String(d.admin ?? "an admin")} can see`;
     case "login-failed": return `Failed sign-in${d.username ? ` as "${String(d.username)}"` : ""}`;
     case "page": return `Opened ${pageName(row.page)}`;
     case "search": return `Searched "${String(d.q ?? "")}" in ${pageName(row.page)}`;
@@ -142,6 +147,17 @@ export default function TeamPage() {
     }
   }
 
+  async function changeAccess(target: TeamAdmin, key: AdminSwitch, on: boolean) {
+    setRoleError(null);
+    try {
+      await adminJson(`/admin/team/${target.id}/access`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ access: { [key]: on } }) });
+      team.refresh();
+      void load(false);
+    } catch (e) {
+      setRoleError(e instanceof Error ? e.message : "Could not change that.");
+    }
+  }
+
   async function trace() {
     const clean = code.trim().toUpperCase().replace(/^WH\s*/, "").slice(0, 6);
     if (!clean) return;
@@ -195,7 +211,7 @@ export default function TeamPage() {
             <TableWrap>
               <table className="admin-table">
                 <thead>
-                  <tr><th>Admin</th><th>Role</th><th>Blog</th><th>Last seen</th><th>Today</th><th>Flags (7 days)</th><th>Mark code</th></tr>
+                  <tr><th>Admin</th><th>Role</th><th>Blog</th><th>Access</th><th>Last sign-in</th><th>Last seen</th><th>Today</th><th>Flags (7 days)</th><th>Mark code</th></tr>
                 </thead>
                 <tbody>
                   {admins.map((a) => (
@@ -217,6 +233,26 @@ export default function TeamPage() {
                         {a.role === "OWNER" ? "Yes" : a.role === "STAFF" ? (
                           <input type="checkbox" checked={a.canBlog === true} onChange={(e) => void changeBlog(a, e.target.checked)} aria-label={`${a.name} may write the blog`} style={{ width: 20, height: 20 }} />
                         ) : "—"}
+                      </td>
+                      <td>
+                        {a.role === "OWNER" ? "Everything" : a.access ? (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 190 }}>
+                            {ADMIN_SWITCHES.map((sw) => (
+                              <label key={sw.key} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, whiteSpace: "nowrap" }}>
+                                <input type="checkbox" checked={a.access![sw.key] === true} onChange={(e) => void changeAccess(a, sw.key, e.target.checked)} style={{ width: 16, height: 16 }} />
+                                {sw.label}
+                              </label>
+                            ))}
+                          </div>
+                        ) : "—"}
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {a.lastLogin ? (
+                          <>
+                            {when(a.lastLogin.at)}
+                            <br /><span style={{ color: "#786F68", fontSize: 12 }}>{[a.lastLogin.device, a.lastLogin.ip].filter(Boolean).join(" · ") || "—"}</span>
+                          </>
+                        ) : "Never"}
                       </td>
                       <td>{when(a.lastSeenAt)}</td>
                       <td>{a.today}</td>
@@ -286,7 +322,7 @@ export default function TeamPage() {
                         <td style={{ whiteSpace: "nowrap" }}>{when(r.createdAt)}</td>
                         <td><strong>{r.adminName}</strong></td>
                         <td style={r.flagged ? { color: "#D92D20", fontWeight: 700 } : undefined}>{describe(r)}</td>
-                        <td style={{ color: "#786F68", fontSize: 12 }}>{r.ip ?? "—"}</td>
+                        <td style={{ color: "#786F68", fontSize: 12 }}>{[r.kind === "login" && typeof r.detail?.device === "string" ? r.detail.device : null, r.ip].filter(Boolean).join(" · ") || "—"}</td>
                       </tr>
                     ))}
                   </tbody>

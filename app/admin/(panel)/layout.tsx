@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt } from "@/lib/admin-api";
-import { AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, type AdminSessionUser } from "@/lib/admin-session";
+import { AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
 import "../../../styles/admin.css";
 
@@ -137,22 +137,23 @@ function Icon({ name }: { name: string }) {
 // "Riders" is gone: it was only ever a top-10 leaderboard, and lives in the user
 // directory now. "Activity" is back as a different page: what people tried in
 // the app and what stopped them, for everyone, with no id to paste.
-const NAV_ITEMS = [
+// `needs`: a switch an owner sets per admin on Team (lib/admin-session); owners always have it.
+const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: boolean; blogOnly?: boolean; badge?: string; needs?: AdminSwitch }> = [
   { href: "/admin/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/admin/dashboard/live-map", label: "Live map", icon: "map" },
-  { href: "/admin/dashboard/users", label: "Users", icon: "riders" },
+  { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
   { href: "/admin/dashboard/referrals", label: "Referrals", icon: "referrals" },
   { href: "/admin/dashboard/rides", label: "Rides", icon: "rides" },
-  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", ownerOnly: true },
+  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", needs: "trip-recordings" },
   { href: "/admin/dashboard/chats", label: "Chats", icon: "activity", ownerOnly: true },
   { href: "/admin/dashboard/fees", label: "Fees", icon: "fees" },
   { href: "/admin/dashboard/data", label: "Data", icon: "rides" },
   { href: "/admin/dashboard/studio", label: "Studio", icon: "dashboard", ownerOnly: true },
-  { href: "/admin/dashboard/stellar", label: "Stellar", icon: "stellar" },
+  { href: "/admin/dashboard/stellar", label: "Stellar", icon: "stellar", needs: "stellar" },
   { href: "/admin/dashboard/group-rides", label: "Group rides", icon: "group" },
   { href: "/admin/dashboard/drivers", label: "Driver KYC", icon: "drivers" },
   { href: "/admin/dashboard/driver-papers", label: "Driver papers", icon: "drivers" },
-  { href: "/admin/dashboard/feed", label: "Feed", icon: "activity" },
+  { href: "/admin/dashboard/feed", label: "Feed", icon: "activity", needs: "feed" },
   { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts" },
   { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
@@ -167,7 +168,8 @@ const SUPPORT_NAV: typeof NAV_ITEMS = [
   { href: "/admin/dashboard/support", label: "Inbox", icon: "activity", badge: "support" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "alerts" },
   { href: "/admin/desk", label: "People & trips", icon: "riders" },
-  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides" },
+  { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
+  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", needs: "trip-recordings" },
   { href: "/admin/dashboard/chats", label: "Chats", icon: "activity" },
 ];
 
@@ -279,12 +281,21 @@ export default function AdminPanelLayout({
   }, [ready]);
 
   const isOwner = admin?.role === "OWNER";
+  const may = (area: AdminSwitch) => adminMay(admin ? { role: admin.role ?? "STAFF", access: admin.access } : null, area);
 
-  // Support has only its desk: any other page goes back to the inbox (the server refuses them anyway).
+  // Support has only its desk (and what an owner switched on): any other page goes back to the inbox.
+  // A page in an area switched off for this admin goes home. The server refuses them anyway.
   useEffect(() => {
-    if (!ready || !isSupport) return;
-    if (!SUPPORT_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) router.replace(SUPPORT_HOME);
-  }, [ready, isSupport, pathname, router]);
+    if (!ready || !admin || isOwner) return;
+    const area = switchForPage(pathname);
+    const home = isSupport ? SUPPORT_HOME : "/admin/dashboard";
+    if (area) {
+      if (!may(area)) router.replace(home);
+      return;
+    }
+    if (isSupport && !SUPPORT_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) router.replace(SUPPORT_HOME);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, admin, isOwner, isSupport, pathname, router]);
 
   useEffect(() => {
     if (!ready || !isOwner) return;
@@ -350,7 +361,7 @@ export default function AdminPanelLayout({
         </div>
 
         <nav className="admin-sidebar-nav">
-          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!("ownerOnly" in item && item.ownerOnly) || isOwner) && (!("blogOnly" in item && item.blogOnly) || admin?.canBlog))).map((item) => (
+          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).filter((item) => !item.needs || may(item.needs)).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -396,7 +407,7 @@ export default function AdminPanelLayout({
 
       <AdminSessionProvider
         value={{
-          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true } : null,
+          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access } : null,
           isOwner,
           isSupport,
         }}

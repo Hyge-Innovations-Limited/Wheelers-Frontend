@@ -178,7 +178,8 @@ export interface TimeseriesPoint {
 }
 
 export interface AdminUserRow {
-  id: string;
+  /** Null for an admin without the "User IDs and details" switch: the row does not open. */
+  id: string | null;
   /** Their latest app or web device. Absent on an older backend. */
   device?: { platform: string | null; model: string | null; source: string } | null;
   name: string | null;
