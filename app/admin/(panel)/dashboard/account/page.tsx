@@ -75,13 +75,17 @@ function Authenticator({ on, onDone }: { on: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [password, setPassword] = useState("");
 
-  async function start() {
+  // The password again first: the server will not start setup without it.
+  async function start(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !password) return;
     setBusy(true);
     setProblem(null);
     try {
-      const r = await post("/admin/me/authenticator/start");
-      if (r.status === 200 && typeof r.body.qrSvg === "string" && typeof r.body.secret === "string") setSetup({ qrSvg: r.body.qrSvg, secret: r.body.secret });
+      const r = await post("/admin/me/authenticator/start", { current: password });
+      if (r.status === 200 && typeof r.body.qrSvg === "string" && typeof r.body.secret === "string") { setSetup({ qrSvg: r.body.qrSvg, secret: r.body.secret }); setPassword(""); }
       else setProblem(said(r, "That did not work. Try again."));
     } catch {
       setProblem("Cannot reach the Wheelers API. Check your connection.");
@@ -98,6 +102,12 @@ function Authenticator({ on, onDone }: { on: boolean; onDone: () => void }) {
     try {
       const r = await post("/admin/me/authenticator/confirm", { code: code.replace(/\s/g, "") });
       if (r.status === 200 && Array.isArray(r.body.backupCodes)) {
+        // Every other login is signed out; this browser keeps going on the new one.
+        if (typeof r.body.accessToken === "string") {
+          let saved: unknown = null;
+          try { saved = JSON.parse(localStorage.getItem("wheelers_admin_user") ?? "null"); } catch { saved = null; }
+          saveSession(r.body.accessToken, saved, typeof r.body.expiresAt === "string" ? r.body.expiresAt : undefined);
+        }
         setBackupCodes(r.body.backupCodes.map(String));
         setSetup(null);
       } else {
@@ -135,11 +145,12 @@ function Authenticator({ on, onDone }: { on: boolean; onDone: () => void }) {
   return (
     <Card title="Authenticator app" right={<span className="admin-badge">Off</span>} padded>
       {!setup ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+        <form onSubmit={(event) => void start(event)} style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
           <p style={{ margin: 0 }}>Use Google Authenticator or any authenticator app. You will need its code at every sign-in.</p>
-          <button type="button" className="admin-btn-primary" disabled={busy} onClick={() => void start()}>{busy ? "Starting…" : "Set up"}</button>
+          <input className="admin-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" aria-label="Your password" style={{ maxWidth: 320 }} />
+          <button type="submit" className="admin-btn-primary" disabled={busy || !password}>{busy ? "Starting…" : "Set up"}</button>
           {problem ? <span role="alert" style={errorStyle}>{problem}</span> : null}
-        </div>
+        </form>
       ) : (
         <form onSubmit={(event) => void confirm(event)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
