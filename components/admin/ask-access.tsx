@@ -61,8 +61,8 @@ export function AskAccess({ area, userId = null, inline = false }: { area: Admin
     </form>
   );
 
-  if (inline) return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}><strong>🔒 {label(area)}</strong>{body}</div>;
-  return <Card title={`🔒 ${label(area)}`} padded>{body}</Card>;
+  if (inline) return <div style={{ display: "flex", flexDirection: "column", gap: 8 }}><strong>{label(area)}</strong>{body}</div>;
+  return <Card title={label(area)} padded>{body}</Card>;
 }
 
 interface AccessRequest {

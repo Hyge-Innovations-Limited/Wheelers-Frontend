@@ -164,6 +164,10 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/team", label: "Team", icon: "team", badge: "flags", ownerOnly: true },
 ];
 
+// Feed and Stellar are not shown at all to an admin without them; Trip recordings and
+// Users stay in the menu and ask for access on the page (Timi, 10 Dec 2026).
+const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar"];
+
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [
   { href: "/admin/dashboard/support", label: "Inbox", icon: "activity", badge: "support" },
@@ -296,14 +300,18 @@ export default function AdminPanelLayout({
   const may = (area: AdminSwitch) => adminMay(admin ? { role: admin.role ?? "STAFF", access: admin.access } : null, area);
 
   // Support has only its desk (and its area pages): any other page goes back to the inbox.
-  // A page in an area switched off for this admin shows the ask instead (below). The server refuses them anyway.
-  const lockedArea = !isOwner && admin ? switchForPage(pathname) : null;
-  const locked = lockedArea && !may(lockedArea) ? lockedArea : null;
+  // A page in an area switched off for this admin shows the ask instead (below), or for
+  // Feed and Stellar goes home. The server refuses them anyway.
+  const pageArea = !isOwner && admin ? switchForPage(pathname) : null;
+  const offArea = pageArea && !may(pageArea) ? pageArea : null;
+  const hidden = offArea !== null && HIDDEN_WHEN_OFF.includes(offArea);
+  const locked = hidden ? null : offArea;
   useEffect(() => {
     if (!ready || !admin || isOwner) return;
+    if (hidden) { router.replace(isSupport ? SUPPORT_HOME : "/admin/dashboard"); return; }
     if (switchForPage(pathname)) return;
     if (isSupport && !SUPPORT_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) router.replace(SUPPORT_HOME);
-  }, [ready, admin, isOwner, isSupport, pathname, router]);
+  }, [ready, admin, isOwner, isSupport, hidden, pathname, router]);
 
   useEffect(() => {
     if (!ready || !isOwner) return;
@@ -369,7 +377,7 @@ export default function AdminPanelLayout({
         </div>
 
         <nav className="admin-sidebar-nav">
-          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).map((item) => (
+          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).filter((item) => !item.needs || may(item.needs) || !HIDDEN_WHEN_OFF.includes(item.needs)).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -378,7 +386,6 @@ export default function AdminPanelLayout({
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              {item.needs && !may(item.needs) ? <span aria-label="Locked">🔒</span> : null}
               {item.badge === "alerts" && liveAlerts > 0 ? (
                 <span className="admin-nav-badge">
                   {liveAlerts > 99 ? "99+" : liveAlerts}
@@ -422,7 +429,7 @@ export default function AdminPanelLayout({
           refresh: loadMe,
         }}
       >
-        <main className="admin-main">{locked ? <AskAccess area={locked} /> : children}</main>
+        <main className="admin-main">{hidden ? null : locked ? <AskAccess area={locked} /> : children}</main>
       </AdminSessionProvider>
       <ScreenGuard markCode={admin?.markCode ?? null} />
     </div>
