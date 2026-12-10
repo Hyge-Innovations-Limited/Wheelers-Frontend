@@ -838,3 +838,7 @@
 .wh-chip-link:hover { transform: translate(-1px, -1px); }
 .wh-hyge-link { color: inherit !important; text-decoration: underline; text-decoration-color: var(--wh-orange); text-underline-offset: 3px; }
 .wh-hyge-link:hover { color: var(--wh-orange) !important; }
+
+/* wheelersng.com/download: what a computer sees (phones go straight to their store). */
+.wh-download { display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px 16px; text-align: center; }
+.wh-download h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); font-weight: 700; line-height: 1.15; }
