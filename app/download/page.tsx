@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { userAgent } from "next/server";
 import StoreBadges from "@/components/landing/StoreBadges";
-import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/landing-links";
+import { PLAY_STORE_URL } from "@/lib/landing-links";
 import { storeFor } from "@/lib/store-for-device";
 import IpadToAppStore from "./ipad-to-app-store";
 import "../../styles/landing.css";
@@ -20,20 +20,21 @@ export const metadata: Metadata = {
 };
 
 /**
- * wheelersng.com/download (Timi, 10 Dec 2026): an iPhone goes straight to the App Store, an Android phone straight to
- * Google Play. Anyone else (a computer, a link preview) sees the two buttons.
+ * wheelersng.com/download (Timi, 10 Dec 2026): an Android phone goes straight to Google Play. An iPhone gets the App
+ * Store button and is asked to open the App Store app at once (iOS lets a page open the store only that way or by a
+ * tap; a redirect to the web App Store ended on a blank page inside WhatsApp). Anyone else sees both buttons.
  */
 export default async function DownloadPage() {
   const { os } = userAgent({ headers: await headers() });
   const store = storeFor(os);
-  if (store === "app-store") redirect(APP_STORE_URL);
   if (store === "play-store") redirect(PLAY_STORE_URL);
+  const iphone = store === "app-store";
 
   return (
     <main className="wh wh-download">
-      <IpadToAppStore />
+      <IpadToAppStore iphone={iphone} />
       <h1>Get the Wheelers app</h1>
-      <StoreBadges />
+      <StoreBadges sameTab only={iphone ? "app-store" : undefined} />
     </main>
   );
 }

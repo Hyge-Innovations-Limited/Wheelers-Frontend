@@ -1,6 +1,9 @@
 export const APP_STORE_URL =
   "https://apps.apple.com/ng/app/wheelers-driver/id6802810113";
 
+/** The App Store app itself (iPhone only): what a page may ask iOS to open; a web link to the store only opens on a tap. */
+export const APP_STORE_APP_URL = "itms-apps://apps.apple.com/app/id6802810113";
+
 export const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.timmy133.wheelers.driver";
 

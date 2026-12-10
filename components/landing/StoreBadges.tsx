@@ -1,17 +1,21 @@
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/landing-links";
 import { AppleIcon, PlayIcon } from "./icons";
 
-export default function StoreBadges({ small = false }: { small?: boolean }) {
+/**
+ * `sameTab`: open the store in this tab. Inside WhatsApp's or Instagram's own browser a new tab is a blank page, and
+ * only a tap in the same tab hands the link to the App Store or Play Store app (/download uses it).
+ */
+export default function StoreBadges({ small = false, sameTab = false, only }: { small?: boolean; sameTab?: boolean; only?: "app-store" | "play-store" }) {
   const cls = small ? "wh-store wh-store--sm" : "wh-store";
+  const newTab = sameTab ? {} : { target: "_blank", rel: "noopener noreferrer" };
   const icon = small ? 24 : 26;
 
   return (
     <div className="wh-store-row">
-      <a
+      {only !== "play-store" && <a
         href={APP_STORE_URL}
         className={cls}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...newTab}
         aria-label="Download Wheelers on the App Store"
       >
         <AppleIcon size={icon} />
@@ -19,12 +23,11 @@ export default function StoreBadges({ small = false }: { small?: boolean }) {
           <small>Download on the</small>
           <strong>App Store</strong>
         </span>
-      </a>
-      <a
+      </a>}
+      {only !== "app-store" && <a
         href={PLAY_STORE_URL}
         className={cls}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...newTab}
         aria-label="Get Wheelers on Google Play"
       >
         <PlayIcon size={small ? 22 : 24} />
@@ -32,7 +35,7 @@ export default function StoreBadges({ small = false }: { small?: boolean }) {
           <small>Get it on</small>
           <strong>Google Play</strong>
         </span>
-      </a>
+      </a>}
     </div>
   );
 }
