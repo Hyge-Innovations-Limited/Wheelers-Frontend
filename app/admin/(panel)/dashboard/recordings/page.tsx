@@ -8,11 +8,16 @@ import { adminJson } from "@/lib/admin-api";
 
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, Spinner, TableWrap } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
+import { AskAccess } from "@/components/admin/ask-access";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 
 /**
- * Trip recordings: every recorded trip, newest first, with where its pieces
- * are in Cloudflare R2 (the bucket and each object key, to copy). Listen asks
- * for 5-minute links (each listen is logged). Owners and support only.
+ * Trip recordings: every recorded trip, newest first. Every admin sees the
+ * list. Listening is for those an owner allows: Listen asks for 5-minute
+ * links (each listen is logged), and for anyone else it asks for access
+ * (Timi, 10 Dec 2026: list the recordings, then they ask for permission to
+ * listen). Where the pieces are in Cloudflare R2 (the bucket and each object
+ * key, to copy) shows only to those allowed.
  */
 
 interface Row {
@@ -68,13 +73,17 @@ export default function TripRecordingsPage() {
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [listen, setListen] = useState<Record<string, Listen | { error: string } | "loading">>({});
+  // Not allowed to listen: Listen shows the ask under that trip instead. An owner's yes turns it into Listen.
+  const { admin } = useAdminSession();
+  const allowed = adminMay(admin, "trip-recordings");
+  const [asking, setAsking] = useState<string | null>(null);
 
   const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
   if (q.trim()) params.set("q", q.trim());
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   const path = `/admin/trip-recordings?${params.toString()}`;
-  const { data, error, loading, refresh } = useAdminData<List>(path, [path]);
+  const { data, error, loading, refresh } = useAdminData<List>(path, [path, allowed]);
 
   const play = async (rideId: string) => {
     setListen((all) => ({ ...all, [rideId]: "loading" }));
@@ -166,17 +175,32 @@ export default function TripRecordingsPage() {
                           <td>{row.kept === 0 ? "Deleted" : day(row.deletesFrom)}</td>
                           <td style={{ whiteSpace: "nowrap" }}>
                             <Link href={`/admin/dashboard/chats/trips/${row.rideId}`} className="admin-btn-ghost">Chat</Link>{" "}
-                            <button type="button" className="admin-btn-ghost" onClick={() => setOpen(open === row.rideId ? null : row.rideId)}>
-                              {open === row.rideId ? "Hide files" : "Files"}
-                            </button>{" "}
+                            {allowed ? (
+                              <>
+                                <button type="button" className="admin-btn-ghost" onClick={() => setOpen(open === row.rideId ? null : row.rideId)}>
+                                  {open === row.rideId ? "Hide files" : "Files"}
+                                </button>{" "}
+                              </>
+                            ) : null}
                             {row.kept > 0 ? (
-                              <button type="button" className="admin-btn-ghost" disabled={heard === "loading"} onClick={() => void play(row.rideId)}>
+                              <button
+                                type="button"
+                                className="admin-btn-ghost"
+                                disabled={heard === "loading"}
+                                onClick={() => { if (allowed) void play(row.rideId); else setAsking(asking === row.rideId ? null : row.rideId); }}>
                                 {heard === "loading" ? "Loading…" : "Listen"}
                               </button>
                             ) : null}
                           </td>
                         </tr>
-                        {open === row.rideId || (heard && heard !== "loading") ? (
+                        {!allowed && asking === row.rideId ? (
+                          <tr>
+                            <td colSpan={7} style={{ background: "#FAF7F2" }}>
+                              <div style={{ maxWidth: 420 }}><AskAccess area="trip-recordings" inline /></div>
+                            </td>
+                          </tr>
+                        ) : null}
+                        {allowed && (open === row.rideId || (heard && heard !== "loading")) ? (
                           <tr>
                             <td colSpan={7} style={{ background: "#FAF7F2" }}>
                               {open === row.rideId ? (

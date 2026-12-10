@@ -73,7 +73,6 @@ export function adminIsWaiting(admin: Pick<AdminSessionUser, "pending"> | null |
 export function switchForPage(pathname: string): AdminSwitch | null {
   if (pathname === "/admin/dashboard/users") return "users";
   if (pathname.startsWith("/admin/dashboard/users/")) return "user-details";
-  if (pathname === "/admin/dashboard/recordings" || pathname.startsWith("/admin/dashboard/recordings/")) return "trip-recordings";
   if (pathname === "/admin/dashboard/feed" || pathname.startsWith("/admin/dashboard/feed/")) return "feed";
   if (pathname === "/admin/dashboard/stellar" || pathname.startsWith("/admin/dashboard/stellar/")) return "stellar";
   return null;

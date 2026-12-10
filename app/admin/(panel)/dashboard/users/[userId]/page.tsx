@@ -34,8 +34,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   const { userId } = use(params);
   const [tab, setTab] = useState<Tab>("rides");
   const { data, error, loading, refresh } = useAdminData<AdminUserDetail>(`/admin/users/${userId}`);
-  // Freeze and sign-out: only admins an owner allows (Team). The server refuses the rest anyway.
-  // Freeze and sign-out: the switch, or an owner allowed it for this person (once).
+  // Freeze and sign-out: the buttons show for every admin. Pressing one without the switch, or an
+  // owner's yes for this person (once), asks for access instead. The server refuses the rest anyway.
   const { admin, refresh: refreshAccess } = useAdminSession();
   const canAct = adminMayActOn(admin, userId);
 
@@ -98,11 +98,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
               Chose Drive and created an account, but has not sent any documents. They are held on the verification screens and cannot go online.
             </span>
           ) : null}
-          {canAct ? (
-            <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} />
-          ) : (
-            <div style={{ maxWidth: 320, width: "100%" }}><AskAccess area="user-actions" userId={userId} inline /></div>
-          )}
+          <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} canAct={canAct} />
         </div>
       </div>
 
@@ -334,12 +330,15 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
  * account belongs (a driver who has not finished verification, on
  * verification). Nothing about the account is changed.
  */
-function SignOutEverywhere({ userId, name }: { userId: string; name: string }) {
+function SignOutEverywhere({ userId, name, canAct }: { userId: string; name: string; /** False: the button asks for access. */ canAct: boolean }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [asking, setAsking] = useState(false);
 
   async function signOut() {
     if (busy) return;
+    if (!canAct) { setAsking(true); return; }
+    setAsking(false);
     if (!window.confirm(`Sign ${name} out of every phone? They will have to sign in again. Their account, wallet and trips are not changed.`)) return;
     setBusy(true);
     setNote(null);
@@ -358,6 +357,7 @@ function SignOutEverywhere({ userId, name }: { userId: string; name: string }) {
       <button type="button" className="admin-btn-ghost" onClick={() => void signOut()} disabled={busy}>
         {busy ? "Signing out…" : "Sign out of all phones"}
       </button>
+      {asking && !canAct ? <div style={{ width: "100%", textAlign: "left" }}><AskAccess area="user-actions" userId={userId} inline /></div> : null}
       {note ? (
         <span role="status" style={{ fontSize: 13, textAlign: "right", color: note.ok ? "#0B7A55" : "#C0392B" }}>
           {note.text}
@@ -381,17 +381,20 @@ function WithdrawalFreeze({
   userId: string;
   security: NonNullable<AdminUserDetail["security"]>;
   onChanged: () => void;
-  /** False: the state is shown, with no button. */
+  /** False: the button asks for access. */
   canAct: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const frozen = security.withdrawalsFrozen;
   const restricted = security.withdrawalsRestricted;
   const byAdmin = security.withdrawalsFrozenReason === "admin_freeze";
 
   async function change(next: boolean) {
+    if (!canAct) { setAsking(true); return; }
+    setAsking(false);
     const question = next
       ? "Freeze withdrawals for this user? They will not be able to move money out until you unfreeze them."
       : "Unfreeze withdrawals? Only do this once you are sure you are dealing with the real owner.";
@@ -428,7 +431,7 @@ function WithdrawalFreeze({
           <span>{detail}</span>
           {failure ? <span style={{ color: "var(--adm-red)" }}>{failure}</span> : null}
         </div>
-        {!canAct ? null : frozen || restricted ? (
+        {frozen || restricted ? (
           <button type="button" className="admin-btn-ghost" disabled={busy} onClick={() => void change(false)}>
             {busy ? "Working…" : "Unfreeze"}
           </button>
@@ -438,6 +441,7 @@ function WithdrawalFreeze({
           </button>
         )}
       </div>
+      {asking && !canAct ? <div style={{ maxWidth: 420, marginTop: 12 }}><AskAccess area="user-actions" userId={userId} inline /></div> : null}
     </Card>
   );
 }
