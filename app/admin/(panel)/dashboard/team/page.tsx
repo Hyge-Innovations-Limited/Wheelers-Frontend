@@ -7,6 +7,7 @@ import { useAdminData } from "@/components/admin/use-admin-data";
 import { adminJson } from "@/lib/admin-api";
 import { ADMIN_SWITCHES, useAdminSession, type AdminAccess, type AdminRole, type AdminSwitch } from "@/lib/admin-session";
 import { BalanceRequestsCard } from "@/components/admin/balance-access";
+import { AccessRequestsCard } from "@/components/admin/ask-access";
 
 /**
  * Team: the admins, their roles, and everything they did in the dashboard.
@@ -202,6 +203,8 @@ export default function TeamPage() {
 
           <div style={{ height: 20 }} />
 
+          <AccessRequestsCard />
+          <div style={{ height: 20 }} />
           <BalanceRequestsCard />
 
           <div style={{ height: 20 }} />

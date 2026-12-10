@@ -16,7 +16,8 @@ import {
   statusBadgeClass,
 } from "@/lib/admin-format";
 import { useAdminData } from "@/components/admin/use-admin-data";
-import { adminMay, useAdminSession } from "@/lib/admin-session";
+import { adminMayActOn, useAdminSession } from "@/lib/admin-session";
+import { AskAccess } from "@/components/admin/ask-access";
 import {
   Card,
   EmptyState,
@@ -34,8 +35,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
   const [tab, setTab] = useState<Tab>("rides");
   const { data, error, loading, refresh } = useAdminData<AdminUserDetail>(`/admin/users/${userId}`);
   // Freeze and sign-out: only admins an owner allows (Team). The server refuses the rest anyway.
-  const { admin } = useAdminSession();
-  const canAct = adminMay(admin, "user-actions");
+  // Freeze and sign-out: the switch, or an owner allowed it for this person (once).
+  const { admin, refresh: refreshAccess } = useAdminSession();
+  const canAct = adminMayActOn(admin, userId);
 
   if (loading && !data) return <Spinner label="Loading profile…" />;
   if (error) return <ErrorState error={error} onRetry={refresh} />;
@@ -96,7 +98,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
               Chose Drive and created an account, but has not sent any documents. They are held on the verification screens and cannot go online.
             </span>
           ) : null}
-          {canAct ? <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} /> : null}
+          {canAct ? (
+            <SignOutEverywhere userId={user.id} name={user.name ?? user.username ?? user.phone ?? "this person"} />
+          ) : (
+            <div style={{ maxWidth: 320, width: "100%" }}><AskAccess area="user-actions" userId={userId} inline /></div>
+          )}
         </div>
       </div>
 
@@ -196,7 +202,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
       {tab === "money" ? (
         <>
           {data.security ? (
-            <WithdrawalFreeze userId={user.id} security={data.security} onChanged={refresh} canAct={canAct} />
+            <WithdrawalFreeze userId={user.id} security={data.security} onChanged={() => { refresh(); refreshAccess(); }} canAct={canAct} />
           ) : null}
 
           {wallet && wallet.byType.length > 0 ? (

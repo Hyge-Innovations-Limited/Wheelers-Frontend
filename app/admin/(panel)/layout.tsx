@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt } from "@/lib/admin-api";
 import { AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
+import { AskAccess } from "@/components/admin/ask-access";
 import "../../../styles/admin.css";
 
 type AdminUser = Partial<AdminSessionUser> & { username: string; name: string };
@@ -267,42 +268,49 @@ export default function AdminPanelLayout({
   }, [ready, isSupport]);
 
   // Who is signed in, from the server: the role decides what is shown.
-  useEffect(() => {
-    if (!ready) return;
-    let cancelled = false;
+  const loadMe = useCallback(() => {
     adminJson<AdminSessionUser>("/admin/me")
       .then((me) => {
-        if (cancelled) return;
+        const saved = JSON.stringify(me);
+        if (localStorage.getItem("wheelers_admin_user") === saved) return;
         setAdmin(me);
-        localStorage.setItem("wheelers_admin_user", JSON.stringify(me));
+        localStorage.setItem("wheelers_admin_user", saved);
       })
       .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [ready]);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    loadMe();
+  }, [ready, loadMe]);
+
+  // Non-owners: look again every 20 seconds, so an owner's yes (or the hour ending) shows without a refresh.
+  const role = admin?.role;
+  useEffect(() => {
+    if (!ready || !role || role === "OWNER") return;
+    const timer = setInterval(loadMe, 20_000);
+    return () => clearInterval(timer);
+  }, [ready, role, loadMe]);
 
   const isOwner = admin?.role === "OWNER";
   const may = (area: AdminSwitch) => adminMay(admin ? { role: admin.role ?? "STAFF", access: admin.access } : null, area);
 
-  // Support has only its desk (and what an owner switched on): any other page goes back to the inbox.
-  // A page in an area switched off for this admin goes home. The server refuses them anyway.
+  // Support has only its desk (and its area pages): any other page goes back to the inbox.
+  // A page in an area switched off for this admin shows the ask instead (below). The server refuses them anyway.
+  const lockedArea = !isOwner && admin ? switchForPage(pathname) : null;
+  const locked = lockedArea && !may(lockedArea) ? lockedArea : null;
   useEffect(() => {
     if (!ready || !admin || isOwner) return;
-    const area = switchForPage(pathname);
-    const home = isSupport ? SUPPORT_HOME : "/admin/dashboard";
-    if (area) {
-      if (!may(area)) router.replace(home);
-      return;
-    }
+    if (switchForPage(pathname)) return;
     if (isSupport && !SUPPORT_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))) router.replace(SUPPORT_HOME);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, admin, isOwner, isSupport, pathname, router]);
 
   useEffect(() => {
     if (!ready || !isOwner) return;
     let cancelled = false;
     // Flagged events, and support waiting for a yes to see a balance.
-    const poll = () => adminJson<{ last24h: number; balanceRequests?: number }>("/admin/team/flags")
-      .then((r) => { if (!cancelled) setTeamFlags(r.last24h + (r.balanceRequests ?? 0)); })
+    const poll = () => adminJson<{ last24h: number; balanceRequests?: number; accessRequests?: number }>("/admin/team/flags")
+      .then((r) => { if (!cancelled) setTeamFlags(r.last24h + (r.balanceRequests ?? 0) + (r.accessRequests ?? 0)); })
       .catch(() => undefined);
     void poll();
     const timer = setInterval(() => void poll(), 60_000);
@@ -361,7 +369,7 @@ export default function AdminPanelLayout({
         </div>
 
         <nav className="admin-sidebar-nav">
-          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).filter((item) => !item.needs || may(item.needs)).map((item) => (
+          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -370,6 +378,7 @@ export default function AdminPanelLayout({
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
+              {item.needs && !may(item.needs) ? <span aria-label="Locked">🔒</span> : null}
               {item.badge === "alerts" && liveAlerts > 0 ? (
                 <span className="admin-nav-badge">
                   {liveAlerts > 99 ? "99+" : liveAlerts}
@@ -407,12 +416,13 @@ export default function AdminPanelLayout({
 
       <AdminSessionProvider
         value={{
-          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access } : null,
+          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access, grants: admin.grants, pending: admin.pending } : null,
           isOwner,
           isSupport,
+          refresh: loadMe,
         }}
       >
-        <main className="admin-main">{children}</main>
+        <main className="admin-main">{locked ? <AskAccess area={locked} /> : children}</main>
       </AdminSessionProvider>
       <ScreenGuard markCode={admin?.markCode ?? null} />
     </div>

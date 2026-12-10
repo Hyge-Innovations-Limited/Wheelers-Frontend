@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AdminUserRow, PagedResponse } from "@/lib/admin-api";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin-format";
 import { useAdminData, useDebounced } from "@/components/admin/use-admin-data";
 import { adminMay, useAdminSession } from "@/lib/admin-session";
+import { AskAccess } from "@/components/admin/ask-access";
 import {
   EmptyState,
   ErrorState,
@@ -74,6 +75,14 @@ function UsersDirectory() {
   const path = `/admin/users${buildQuery({ role, sort, q: query, device: device || undefined, limit: PAGE_SIZE, offset })}`;
   const { data, error, loading, refresh } = useAdminData<PagedResponse<AdminUserRow>>(path);
 
+  // An owner allowed details (or the hour ended): load the rows again, with or without IDs.
+  const hadDetails = useRef(canOpen);
+  useEffect(() => {
+    if (hadDetails.current === canOpen) return;
+    hadDetails.current = canOpen;
+    refresh();
+  }, [canOpen, refresh]);
+
   return (
     <>
       <PageHeader
@@ -84,6 +93,8 @@ function UsersDirectory() {
             : "Everyone on Wheelers"
         }
       />
+
+      {canOpen ? null : <AskAccess area="user-details" />}
 
       <div className="admin-toolbar">
         <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone, email or username…" />

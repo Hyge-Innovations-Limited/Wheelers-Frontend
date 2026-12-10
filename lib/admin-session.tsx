@@ -19,7 +19,14 @@ export interface AdminSessionUser {
   canBlog: boolean;
   /** The areas an owner switched on or off for this admin (Team). Missing on an older saved login: the role's defaults. */
   access?: AdminAccess;
+  /** What an owner allowed this admin for now (an hour; freeze or sign-out: one person, once). The area ones are already in `access`. */
+  grants?: AccessGrant[];
+  /** Asks still waiting for an owner. */
+  pending?: AccessAsk[];
 }
+
+export interface AccessGrant { area: AdminSwitch; userId: string | null; expiresAt: string }
+export interface AccessAsk { area: AdminSwitch; userId: string | null; askedAt: string }
 
 /**
  * Areas an owner turns on or off per admin on the Team page (Timi, 9 Dec 2026).
@@ -49,6 +56,17 @@ export function adminMay(admin: Pick<AdminSessionUser, "role" | "access"> | null
   if (!admin) return false;
   if (admin.role === "OWNER") return true;
   return (admin.access ?? ROLE_DEFAULTS[admin.role] ?? ROLE_DEFAULTS.STAFF)[area] === true;
+}
+
+/** May this admin freeze or sign out this one person: the switch, or an owner allowed it for them. */
+export function adminMayActOn(admin: Pick<AdminSessionUser, "role" | "access" | "grants"> | null | undefined, userId: string): boolean {
+  if (adminMay(admin, "user-actions")) return true;
+  return (admin?.grants ?? []).some((g) => g.area === "user-actions" && g.userId === userId && Date.parse(g.expiresAt) > Date.now());
+}
+
+/** Is this ask already waiting for an owner? */
+export function adminIsWaiting(admin: Pick<AdminSessionUser, "pending"> | null | undefined, area: AdminSwitch, userId: string | null = null): boolean {
+  return (admin?.pending ?? []).some((p) => p.area === area && (p.userId ?? null) === userId);
 }
 
 /** The area a dashboard page belongs to, or null when no switch covers it. */
@@ -81,7 +99,7 @@ export function adminDeviceId(): string | null {
  * desk, with masked numbers and no money. The server refuses each role the
  * same things, so this only decides what is shown.
  */
-const AdminSessionContext = createContext<{ admin: AdminSessionUser | null; isOwner: boolean; isSupport: boolean }>({ admin: null, isOwner: false, isSupport: false });
+const AdminSessionContext = createContext<{ admin: AdminSessionUser | null; isOwner: boolean; isSupport: boolean; refresh: () => void }>({ admin: null, isOwner: false, isSupport: false, refresh: () => undefined });
 
 export const AdminSessionProvider = AdminSessionContext.Provider;
 
