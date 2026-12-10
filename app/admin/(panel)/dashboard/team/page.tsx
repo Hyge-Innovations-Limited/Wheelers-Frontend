@@ -31,6 +31,8 @@ interface TeamAdmin {
   access?: AdminAccess;
   accessSet?: Partial<AdminAccess>;
   lastLogin?: { at: string; ip: string | null; device: string | null } | null;
+  /** The authenticator app set up. Absent on an older backend. */
+  authenticator?: boolean;
 }
 
 interface ActivityRow {
@@ -256,6 +258,9 @@ export default function TeamPage() {
                             <br /><span style={{ color: "#786F68", fontSize: 12 }}>{[a.lastLogin.device, a.lastLogin.ip].filter(Boolean).join(" · ") || "—"}</span>
                           </>
                         ) : "Never"}
+                        {a.authenticator !== undefined ? (
+                          <><br /><span style={{ color: a.authenticator ? "#1E7B4F" : "#786F68", fontSize: 12 }}>{a.authenticator ? "Authenticator on" : "No authenticator"}</span></>
+                        ) : null}
                       </td>
                       <td>{when(a.lastSeenAt)}</td>
                       <td>{a.today}</td>

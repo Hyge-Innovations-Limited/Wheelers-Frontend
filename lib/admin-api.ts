@@ -59,8 +59,14 @@ export async function adminFetch(path: string, init?: RequestInit): Promise<Resp
   }
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
-  // The API no longer accepts this login (two hours are up): back to sign-in.
+  // The API no longer accepts this login (two hours are up, or the password was changed): back to sign-in.
   if (res.status === 401 && token && path !== "/admin/login") endSession();
+  // The authenticator app to set up, or a reset password to change, first: to Account.
+  if (res.status === 403 && token && typeof window !== "undefined" && window.location.pathname !== "/admin/dashboard/account") {
+    void res.clone().json().then((b: { code?: unknown }) => {
+      if (b?.code === "AUTHENTICATOR_REQUIRED" || b?.code === "PASSWORD_CHANGE_REQUIRED") window.location.replace("/admin/dashboard/account");
+    }).catch(() => undefined);
+  }
   // A locked area (Chats, recordings, money) closed on the server: its page shows the lock card.
   if (res.status === 423 && typeof window !== "undefined") window.dispatchEvent(new Event(ADMIN_LOCKED_EVENT));
   return res;

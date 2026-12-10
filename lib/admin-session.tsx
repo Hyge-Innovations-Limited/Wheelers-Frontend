@@ -6,7 +6,10 @@ export type AdminRole = "OWNER" | "STAFF" | "SUPPORT";
 
 /** Where a support login lands, and the only pages it has: the inbox, Activity and the people and trip look-ups. */
 export const SUPPORT_HOME = "/admin/dashboard/support";
-export const SUPPORT_PAGES = ["/admin/dashboard/support", "/admin/dashboard/activity", "/admin/desk", "/admin/dashboard/recordings", "/admin/dashboard/chats"];
+export const SUPPORT_PAGES = ["/admin/dashboard/support", "/admin/dashboard/activity", "/admin/desk", "/admin/dashboard/recordings", "/admin/dashboard/chats", "/admin/dashboard/account"];
+
+/** Account: the authenticator app and the password. Where an admin who must set one up is sent. */
+export const ACCOUNT_PAGE = "/admin/dashboard/account";
 
 export interface AdminSessionUser {
   id: string | null;
@@ -23,6 +26,12 @@ export interface AdminSessionUser {
   grants?: AccessGrant[];
   /** Asks still waiting for an owner. */
   pending?: AccessAsk[];
+  /** The authenticator app is set up (sign-in and the locked pages ask for its code). */
+  authenticator?: boolean;
+  /** Must set the app up before anything else (the server's ADMIN_AUTHENTICATOR_REQUIRED). */
+  mustSetUpAuthenticator?: boolean;
+  /** A password reset on the server: a new one before anything else. */
+  mustChangePassword?: boolean;
 }
 
 export interface AccessGrant { area: AdminSwitch; userId: string | null; expiresAt: string }

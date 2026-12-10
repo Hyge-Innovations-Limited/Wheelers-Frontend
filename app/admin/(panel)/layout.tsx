@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt } from "@/lib/admin-api";
-import { AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
+import { ACCOUNT_PAGE, AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
 import { AskAccess } from "@/components/admin/ask-access";
 import "../../../styles/admin.css";
@@ -161,6 +161,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/usage", label: "Usage", icon: "activity", needs: "usage-health" },
   { href: "/admin/dashboard/health", label: "Health", icon: "health", needs: "usage-health" },
   { href: "/admin/dashboard/team", label: "Team", icon: "team", badge: "flags", ownerOnly: true },
+  { href: ACCOUNT_PAGE, label: "Account", icon: "team" },
 ];
 
 // Feed, Stellar, Usage and Health, Activity, Alerts and the Studio are not shown at all to an
@@ -176,6 +177,7 @@ const SUPPORT_NAV: typeof NAV_ITEMS = [
   { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
   { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", needs: "trip-recordings" },
   { href: "/admin/dashboard/chats", label: "Chats", icon: "activity" },
+  { href: ACCOUNT_PAGE, label: "Account", icon: "team" },
 ];
 
 export default function AdminPanelLayout({
@@ -307,6 +309,12 @@ export default function AdminPanelLayout({
   const offArea = pageArea && !may(pageArea) ? pageArea : null;
   const hidden = offArea !== null && HIDDEN_WHEN_OFF.includes(offArea);
   const locked = hidden ? null : offArea;
+  // The authenticator app to set up, or a reset password to change: Account only until done.
+  const mustFixAccount = admin?.mustSetUpAuthenticator === true || admin?.mustChangePassword === true;
+  useEffect(() => {
+    if (ready && mustFixAccount && pathname !== ACCOUNT_PAGE) router.replace(ACCOUNT_PAGE);
+  }, [ready, mustFixAccount, pathname, router]);
+
   useEffect(() => {
     if (!ready || !admin || isOwner) return;
     if (hidden) { router.replace(isSupport ? SUPPORT_HOME : "/admin/dashboard"); return; }
@@ -425,7 +433,7 @@ export default function AdminPanelLayout({
 
       <AdminSessionProvider
         value={{
-          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access, grants: admin.grants, pending: admin.pending } : null,
+          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access, grants: admin.grants, pending: admin.pending, authenticator: admin.authenticator, mustSetUpAuthenticator: admin.mustSetUpAuthenticator, mustChangePassword: admin.mustChangePassword } : null,
           isOwner,
           isSupport,
           refresh: loadMe,

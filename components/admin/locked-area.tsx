@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Card, Spinner } from "@/components/admin/ui";
 import { ADMIN_LOCKED_EVENT, adminFetch } from "@/lib/admin-api";
+import { useAdminSession } from "@/lib/admin-session";
 
 /**
- * Chats, Trip recordings and the money pages: the admin's password again to
+ * Chats, Trip recordings and the money pages: the admin's password (the authenticator code once set up) again to
  * open them, and they close after five minutes with no mouse, key, scroll or
  * touch. Closing takes the page's content off the screen. The server decides
  * too: a locked area's API answers 423 until this login is unlocked, and a
@@ -88,6 +89,9 @@ export function LockedArea({ children }: { children: ReactNode }) {
 }
 
 function UnlockCard({ onOpen }: { onOpen: () => void }) {
+  // The authenticator app on: its code, not the password (Timi, 11 Dec 2026). The server says so too (needsCode).
+  const { admin } = useAdminSession();
+  const [askCode, setAskCode] = useState(admin?.authenticator === true);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -98,8 +102,14 @@ function UnlockCard({ onOpen }: { onOpen: () => void }) {
     setBusy(true);
     setProblem(null);
     try {
-      const r = await post("/admin/unlock", { password });
+      const r = await post("/admin/unlock", askCode ? { code: password.trim() } : { password });
       if (r.status === 200) return onOpen();
+      if (r.body.needsCode === true && !askCode) {
+        setAskCode(true);
+        setPassword("");
+        setProblem(null);
+        return;
+      }
       const said = typeof r.body.error === "string" ? r.body.error : "That did not work. Try again.";
       const left = typeof r.body.triesLeft === "number" ? ` ${r.body.triesLeft} ${r.body.triesLeft === 1 ? "try" : "tries"} left.` : "";
       setProblem(`${said}${left}`);
@@ -115,16 +125,33 @@ function UnlockCard({ onOpen }: { onOpen: () => void }) {
     <div style={{ maxWidth: 420, margin: "48px auto" }}>
       <Card title="Locked" padded>
         <form onSubmit={(event) => void unlock(event)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <input
-            className="admin-input"
-            type="password"
-            autoComplete="current-password"
-            autoFocus
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Your password"
-            aria-label="Your password"
-          />
+          {askCode ? (
+            <input
+              key="code"
+              className="admin-input"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={12}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Code from your authenticator app"
+              aria-label="Code from your authenticator app"
+            />
+          ) : (
+            <input
+              key="password"
+              className="admin-input"
+              type="password"
+              autoComplete="current-password"
+              autoFocus
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Your password"
+              aria-label="Your password"
+            />
+          )}
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <button type="submit" className="admin-btn-primary" disabled={busy || !password}>{busy ? "Checking…" : "Unlock"}</button>
             {problem ? <span role="alert" style={{ color: "#CC3333", fontSize: 14 }}>{problem}</span> : null}
