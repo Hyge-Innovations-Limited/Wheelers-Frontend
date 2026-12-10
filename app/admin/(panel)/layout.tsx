@@ -149,24 +149,24 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/chats", label: "Chats", icon: "activity", ownerOnly: true },
   { href: "/admin/dashboard/fees", label: "Fees", icon: "fees" },
   { href: "/admin/dashboard/data", label: "Data", icon: "rides" },
-  { href: "/admin/dashboard/studio", label: "Studio", icon: "dashboard", ownerOnly: true },
+  { href: "/admin/dashboard/studio", label: "Studio", icon: "dashboard", needs: "studio" },
   { href: "/admin/dashboard/stellar", label: "Stellar", icon: "stellar", needs: "stellar" },
   { href: "/admin/dashboard/group-rides", label: "Group rides", icon: "group" },
-  { href: "/admin/dashboard/drivers", label: "Driver KYC", icon: "drivers" },
-  { href: "/admin/dashboard/driver-papers", label: "Driver papers", icon: "drivers" },
+  { href: "/admin/dashboard/drivers", label: "Drivers", icon: "drivers" },
   { href: "/admin/dashboard/feed", label: "Feed", icon: "activity", needs: "feed" },
   { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
-  { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts" },
+  { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts", needs: "alerts" },
   { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
-  { href: "/admin/dashboard/activity", label: "Activity", icon: "activity" },
-  { href: "/admin/dashboard/usage", label: "Usage", icon: "activity" },
-  { href: "/admin/dashboard/health", label: "Health", icon: "health" },
+  { href: "/admin/dashboard/activity", label: "Activity", icon: "activity", needs: "activity" },
+  { href: "/admin/dashboard/usage", label: "Usage", icon: "activity", needs: "usage-health" },
+  { href: "/admin/dashboard/health", label: "Health", icon: "health", needs: "usage-health" },
   { href: "/admin/dashboard/team", label: "Team", icon: "team", badge: "flags", ownerOnly: true },
 ];
 
-// Feed and Stellar are not shown at all to an admin without them; Trip recordings and
-// Users stay in the menu and ask for access on the page (Timi, 10 Dec 2026).
-const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar"];
+// Feed, Stellar, Usage and Health, Activity, Alerts and the Studio are not shown at all to an
+// admin without them; Trip recordings and Users stay in the menu and ask for access on the page
+// (Timi, 10 Dec 2026).
+const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio"];
 
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [
@@ -201,6 +201,7 @@ export default function AdminPanelLayout({
   const [supportWaiting, setSupportWaiting] = useState(0);
   // Owners: flagged team events (screenshots, blocked downloads) in the last day.
   const [teamFlags, setTeamFlags] = useState(0);
+  const mayAlerts = adminMay(admin ? { role: admin.role ?? "STAFF", access: admin.access } : null, "alerts");
 
   useEffect(() => {
     const token = localStorage.getItem("wheelers_admin_token");
@@ -245,8 +246,8 @@ export default function AdminPanelLayout({
     let cancelled = false;
     const poll = async () => {
       try {
-        // Emergency alerts are not part of the support desk.
-        if (!isSupport) {
+        // Emergency alerts are not part of the support desk, nor for an admin without Alerts.
+        if (!isSupport && mayAlerts) {
           const counts = await fetchAlertCounts();
           if (!cancelled) setLiveAlerts(counts.live);
         }
@@ -269,7 +270,7 @@ export default function AdminPanelLayout({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [ready, isSupport]);
+  }, [ready, isSupport, mayAlerts]);
 
   // Who is signed in, from the server: the role decides what is shown.
   const loadMe = useCallback(() => {
@@ -341,7 +342,8 @@ export default function AdminPanelLayout({
   }
 
   const isActive = (href: string) =>
-    pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(href));
+    pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(href))
+    || (href === "/admin/dashboard/drivers" && pathname.startsWith("/admin/dashboard/driver-papers"));
 
   return (
     <div className={`admin-layout${navOpen ? " nav-open" : ""}`}>

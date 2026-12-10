@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { adminFetch } from "@/lib/admin-api";
 import { kycFieldLabel } from "@/lib/kyc-fields";
+import { DriverTabs } from "@/components/admin/driver-tabs";
 
 interface DriverAnalytics {
   totalDrivers: number;
@@ -113,6 +114,7 @@ export default function AdminDriversPage() {
 
   return (
     <div>
+      <DriverTabs />
       <div className="admin-page-header">
         <h1>Drivers</h1>
         <p>Driver analytics, KYC reviews, and top performers</p>

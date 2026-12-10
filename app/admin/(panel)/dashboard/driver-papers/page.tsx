@@ -7,6 +7,7 @@ import { adminFetch } from "@/lib/admin-api";
 
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, Spinner, StatCard, StatGrid, TableWrap } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
+import { DriverTabs } from "@/components/admin/driver-tabs";
 
 /**
  * Driver papers: the papers drivers have sent for their cars, as four lists.
@@ -100,6 +101,7 @@ export default function DriverPapersPage() {
 
   return (
     <>
+      <DriverTabs />
       <PageHeader title="Driver papers" subtitle="Hackney permits, licences, insurance and the rest, as drivers send them" actions={<RefreshButton onClick={refresh} busy={loading} />} />
 
       {data ? (

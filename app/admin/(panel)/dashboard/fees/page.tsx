@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useAdminSession } from "@/lib/admin-session";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import Link from "next/link";
 import type { DepositRow, FeeKind, FeeLedgerRow, FeesSummary, PagedResponse, WithdrawalRow } from "@/lib/admin-api";
 import { adminDownload } from "@/lib/admin-api";
@@ -183,8 +183,9 @@ function FeeLedger() {
 }
 
 function FeesBody() {
-  // The Excel export is for owners only (the server refuses staff too).
-  const { isOwner } = useAdminSession();
+  // The Excel + Power BI download: owners, and admins an owner ticked for it on Team (the server checks too).
+  const { admin } = useAdminSession();
+  const mayDownload = adminMay(admin, "downloads");
   const { filters, bucket, hrefWith } = useInsightParams();
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -217,7 +218,7 @@ function FeesBody() {
         subtitle={describeRange(filters.from, filters.to)}
         actions={
           <div className="admin-header-actions">
-            {isOwner ? (
+            {mayDownload ? (
               <button type="button" className="admin-btn-ghost" onClick={() => void download()} disabled={downloading}>
                 {downloading ? "Preparing download…" : "Download Excel + Power BI"}
               </button>

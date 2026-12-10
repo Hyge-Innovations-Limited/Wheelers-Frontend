@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useAdminSession } from "@/lib/admin-session";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import { describeRange, filtersQuery, useInsightParams } from "@/lib/insight-filters";
 import { AreaChart, BarChart, BreakdownBars, CHART_COLORS } from "@/components/admin/charts";
 import { InsightFilterBar } from "@/components/admin/insight-filter-bar";
@@ -131,13 +131,14 @@ function MatchGrid({ grid, dayParts }: { grid: Studio["demand"]["grid"]; dayPart
 }
 
 function StudioBody() {
-  const { isOwner } = useAdminSession();
+  const { admin } = useAdminSession();
+  const mayStudio = adminMay(admin, "studio");
   const { filters } = useInsightParams();
   const [tab, setTab] = useState<Tab>("demand");
-  const studio = useAdminData<Studio>(isOwner ? `/admin/insights/studio${filtersQuery(filters)}` : null, [isOwner]);
+  const studio = useAdminData<Studio>(mayStudio ? `/admin/insights/studio${filtersQuery(filters)}` : null, [mayStudio]);
   const d = studio.data;
 
-  if (!isOwner) return <EmptyState>The Studio is for owners.</EmptyState>;
+  if (!mayStudio) return <EmptyState>The Studio is not on for you.</EmptyState>;
   return (
     <>
       <PageHeader

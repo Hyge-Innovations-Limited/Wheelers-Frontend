@@ -209,7 +209,7 @@ export default function TeamPage() {
 
           <div style={{ height: 20 }} />
 
-          <Card title="People" right="Staff don't see the Excel download or this page">
+          <Card title="People" right="Staff never see this page; the rest is ticked per person">
             {roleError ? <div className="admin-login-error" style={{ margin: 12 }}>{roleError}</div> : null}
             <TableWrap>
               <table className="admin-table">

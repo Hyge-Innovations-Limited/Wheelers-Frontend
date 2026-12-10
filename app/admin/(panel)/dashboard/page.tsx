@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useAdminSession } from "@/lib/admin-session";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import Link from "next/link";
 import type {
   BreakdownRow,
@@ -256,8 +256,9 @@ function NumbersCheck({ query }: { query: string }) {
 }
 
 function DashboardBody() {
-  // The Excel export is for owners only (the server refuses staff too).
-  const { isOwner } = useAdminSession();
+  // The Excel + Power BI download: owners, and admins an owner ticked for it on Team (the server checks too).
+  const { admin } = useAdminSession();
+  const mayDownload = adminMay(admin, "downloads");
   const { filters, bucket, hrefWith } = useInsightParams();
   const query = filtersQuery(filters);
   const [downloading, setDownloading] = useState(false);
@@ -312,7 +313,7 @@ function DashboardBody() {
         subtitle={period}
         actions={
           <div className="admin-header-actions">
-            {isOwner ? (
+            {mayDownload ? (
               <button type="button" className="admin-btn-ghost" onClick={() => void download()} disabled={downloading}>
                 {downloading ? "Preparing download…" : "Download Excel + Power BI"}
               </button>

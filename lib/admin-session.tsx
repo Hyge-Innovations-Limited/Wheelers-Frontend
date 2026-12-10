@@ -33,7 +33,7 @@ export interface AccessAsk { area: AdminSwitch; userId: string | null; askedAt: 
  * The server refuses a switched-off area whatever the page does; the menu,
  * links and buttons only follow it.
  */
-export type AdminSwitch = "users" | "user-details" | "user-actions" | "trip-recordings" | "feed" | "stellar";
+export type AdminSwitch = "users" | "user-details" | "user-actions" | "trip-recordings" | "feed" | "stellar" | "usage-health" | "activity" | "alerts" | "studio" | "downloads";
 export type AdminAccess = Record<AdminSwitch, boolean>;
 
 export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
@@ -43,19 +43,26 @@ export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
   { key: "trip-recordings", label: "Trip recordings" },
   { key: "feed", label: "Feed" },
   { key: "stellar", label: "Stellar" },
+  { key: "usage-health", label: "Usage and Health" },
+  { key: "activity", label: "Activity" },
+  { key: "alerts", label: "Alerts" },
+  { key: "studio", label: "Studio" },
+  { key: "downloads", label: "Excel + Power BI downloads" },
 ];
 
 // What each role had before switches: the server's defaults (api-gateway admin/access.ts).
 const ROLE_DEFAULTS: Record<"STAFF" | "SUPPORT", AdminAccess> = {
-  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true },
-  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false },
+  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true, "usage-health": true, activity: true, alerts: true, studio: false, downloads: false },
+  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false, "usage-health": false, activity: true, alerts: false, studio: false, downloads: false },
 };
 
 /** May this admin use that area? Owners always. */
 export function adminMay(admin: Pick<AdminSessionUser, "role" | "access"> | null | undefined, area: AdminSwitch): boolean {
   if (!admin) return false;
   if (admin.role === "OWNER") return true;
-  return (admin.access ?? ROLE_DEFAULTS[admin.role] ?? ROLE_DEFAULTS.STAFF)[area] === true;
+  const defaults = ROLE_DEFAULTS[admin.role] ?? ROLE_DEFAULTS.STAFF;
+  // A switch an older server does not send yet keeps the role's default, so nothing moves before the server is updated.
+  return (admin.access?.[area] ?? defaults[area]) === true;
 }
 
 /** May this admin freeze or sign out this one person: the switch, or an owner allowed it for them. */
@@ -75,6 +82,11 @@ export function switchForPage(pathname: string): AdminSwitch | null {
   if (pathname.startsWith("/admin/dashboard/users/")) return "user-details";
   if (pathname === "/admin/dashboard/feed" || pathname.startsWith("/admin/dashboard/feed/")) return "feed";
   if (pathname === "/admin/dashboard/stellar" || pathname.startsWith("/admin/dashboard/stellar/")) return "stellar";
+  const under = (page: string) => pathname === page || pathname.startsWith(`${page}/`);
+  if (under("/admin/dashboard/usage") || under("/admin/dashboard/health")) return "usage-health";
+  if (under("/admin/dashboard/activity")) return "activity";
+  if (under("/admin/dashboard/alerts")) return "alerts";
+  if (under("/admin/dashboard/studio")) return "studio";
   return null;
 }
 

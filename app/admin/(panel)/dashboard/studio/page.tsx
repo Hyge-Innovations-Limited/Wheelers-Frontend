@@ -8,7 +8,7 @@
  */
 import "../../../../../styles/studio.css";
 import { useCallback, useMemo, useRef, useState, useEffect } from "react";
-import { useAdminSession } from "@/lib/admin-session";
+import { adminMay, useAdminSession } from "@/lib/admin-session";
 import { EmptyState, Spinner } from "@/components/admin/ui";
 import { applyFilters, NO_FILTERS, pickOf, togglePick, type Filtered, type Level, type StudioFilters } from "@/lib/studio/filters";
 import { useStudioDataset } from "@/lib/studio/source";
@@ -38,8 +38,9 @@ type TabId = (typeof TABS)[number]["id"];
 const CHART_TABS = TABS.filter((t) => t.id !== "explorer");
 
 export default function AnalyticsStudioPage() {
-  const { isOwner } = useAdminSession();
-  if (!isOwner) return <EmptyState>The Studio is for owners.</EmptyState>;
+  const { admin } = useAdminSession();
+  const mayStudio = adminMay(admin, "studio");
+  if (!mayStudio) return <EmptyState>The Studio is not on for you.</EmptyState>;
   return <Studio />;
 }
 
