@@ -113,6 +113,8 @@ function Authenticator({ on, onDone }: { on: boolean; onDone: () => void }) {
       } else {
         setProblem(said(r, "Wrong code. Type the 6 digits the app shows now."));
         setCode("");
+        // Five wrong codes (or the QR gone): the server threw it away; start again with the password.
+        if (r.body.code === "TOO_MANY_TRIES" || r.body.code === "NO_PENDING") setSetup(null);
       }
     } catch {
       setProblem("Cannot reach the Wheelers API. Check your connection.");
