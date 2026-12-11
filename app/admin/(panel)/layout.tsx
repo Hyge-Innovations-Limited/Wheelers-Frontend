@@ -7,6 +7,7 @@ import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt
 import { ACCOUNT_PAGE, AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
 import { AskAccess } from "@/components/admin/ask-access";
+import { ADMIN_APP_PUSH_EVENT, adminApp, askAppForPush, registerAppPush, unregisterAppPush } from "@/lib/admin-app";
 import "../../../styles/admin.css";
 
 type AdminUser = Partial<AdminSessionUser> & { username: string; name: string };
@@ -334,7 +335,24 @@ export default function AdminPanelLayout({
     return () => { cancelled = true; clearInterval(timer); };
   }, [ready, isOwner]);
 
-  function handleLogout() {
+  // Inside the Wheelers Admin app: ask for notifications once, and register the phone's token
+  // (now, or when the app hands it over). The account must be set up first (the server refuses).
+  const adminKey = admin ? admin.id ?? admin.username : null;
+  useEffect(() => {
+    if (!ready || !adminKey || mustFixAccount || !adminApp()) return;
+    askAppForPush();
+    void registerAppPush(adminKey);
+    const onPush = () => void registerAppPush(adminKey);
+    window.addEventListener(ADMIN_APP_PUSH_EVENT, onPush);
+    return () => window.removeEventListener(ADMIN_APP_PUSH_EVENT, onPush);
+  }, [ready, adminKey, mustFixAccount]);
+
+  const [signingOut, setSigningOut] = useState(false);
+  async function handleLogout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    // The phone stops getting this admin's notifications first, while the session still works.
+    await unregisterAppPush();
     clearSession();
     router.replace("/admin/login");
   }
@@ -424,7 +442,7 @@ export default function AdminPanelLayout({
               <span className="admin-user-role">Admin</span>
             </div>
           </div>
-          <button onClick={handleLogout} className="admin-logout-btn">
+          <button onClick={() => void handleLogout()} className="admin-logout-btn" disabled={signingOut}>
             <Icon name="logout" />
             <span>Sign out</span>
           </button>
