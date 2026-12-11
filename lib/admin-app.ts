@@ -214,6 +214,8 @@ async function leave(): Promise<void> {
   // A register still running would land after the DELETE and give this phone back to the admin
   // who is signing out: it gets a short wait first.
   const running = [...inFlight.values()];
+  // Whose registers they were (this admin's), to tell them from a later admin's.
+  const leftKeys = [...inFlight.keys()];
   inFlight.clear();
   const settled = Promise.allSettled(running).then(() => true);
   let waitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -237,13 +239,24 @@ async function leave(): Promise<void> {
     void Promise.race([settled, giveUp]).then(async (answered) => {
       clearTimeout(giveUpTimer);
       if (!answered) return;
-      // This phone was registered again since (the same admin signed back in): that row stays.
+      // The same admin signed back in and registered this phone again since: that row stays.
+      if (leftKeys.some((key) => inFlight.has(key) || recalled(SENT_KEY) === key)) return;
       const mine = `:${pushToken}`;
-      if ([...inFlight.keys()].some((key) => key.endsWith(mine)) || recalled(SENT_KEY)?.endsWith(mine)) return;
       const init = deleteInit(pushToken);
-      const res = await fetch(`${API_BASE}/admin/me/push-device`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${auth}` } });
+      const controller = new AbortController();
+      const lateTimer = setTimeout(() => controller.abort(), DELETE_MS);
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE}/admin/me/push-device`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${auth}` }, signal: controller.signal });
+      } finally {
+        clearTimeout(lateTimer);
+      }
       if (!res.ok) return;
-      // The phone is free now: an admin signed in meanwhile (refused with 409) registers again.
+      // A register of the admin signed in meanwhile, still running, may yet be refused (409): after it.
+      await Promise.allSettled([...inFlight.entries()].filter(([key]) => key.endsWith(mine)).map(([, request]) => request));
+      // The phone is free now: the signed-in admin registers again (also when the server took a
+      // register of theirs just before this DELETE).
+      if (recalled(SENT_KEY)?.endsWith(mine)) remember(SENT_KEY, null);
       for (const key of refused) if (key.endsWith(mine)) refused.delete(key);
       setInUse(null);
       window.dispatchEvent(new Event(ADMIN_APP_PUSH_EVENT));
