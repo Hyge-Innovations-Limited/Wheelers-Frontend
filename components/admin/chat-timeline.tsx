@@ -48,12 +48,12 @@ export function ChatTimeline({ items, riderName, driverName }: { items: ChatItem
   const shown = messagesOnly ? items.filter((i) => !isAction(i) || i.kind === "trip") : items;
 
   return (
-    <div style={{ display: "grid", gap: 10 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
       <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, justifySelf: "end" }}>
         <input type="checkbox" checked={messagesOnly} onChange={(e) => setMessagesOnly(e.target.checked)} />
         Messages only
       </label>
-      <div style={{ display: "grid", gap: 8, background: "#EFEAE2", borderRadius: 12, padding: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, background: "#EFEAE2", borderRadius: 12, padding: 12 }}>
         {shown.length === 0 ? <div style={{ textAlign: "center", color: "#786F68", fontSize: 13.5 }}>Nothing here.</div> : null}
         {shown.map((item, index) => {
           if (item.kind === "trip") {
@@ -74,7 +74,7 @@ export function ChatTimeline({ items, riderName, driverName }: { items: ChatItem
           }
           if (isAction(item) || item.who === "system") {
             return (
-              <div key={`${item.at}-${index}`} style={{ textAlign: "center", fontSize: 12, color: "#5f5853" }}>
+              <div key={`${item.at}-${index}`} style={{ textAlign: "center", fontSize: 12, color: "#5f5853", overflowWrap: "anywhere" }}>
                 {item.who !== "system" ? <strong>{item.who === "driver" ? driverName || "Driver" : item.who === "bot" ? "Wheelers" : riderName || "Rider"}: </strong> : null}
                 {item.text} · <span style={{ color: "#8C847D" }}>{WHERE[item.source]} · {time(item.at)}</span>
               </div>

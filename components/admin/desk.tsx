@@ -45,7 +45,7 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid #EFEAE2", fontSize: 14 }}>
       <span style={{ color: "#786F68" }}>{label}</span>
-      <strong style={{ textAlign: "right" }}>{children}</strong>
+      <strong style={{ textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{children}</strong>
     </div>
   );
 }
