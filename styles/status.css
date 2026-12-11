@@ -1,0 +1,134 @@
+/* Status (Timi, 11 Dec 2026): is Wheelers working, part by part, for 90 days. The landing page's colours and face. */
+.ws {
+  --ws-up: #1E9E5A;
+  --ws-degraded: #E09400;
+  --ws-down: #D93B2B;
+  --ws-unknown: #8A8177;
+  --ws-none: #E7DDCC;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.ws-main { flex: 1; padding-bottom: 72px; }
+.wh .ws [data-wh-reveal] { opacity: 1; transform: none; }
+
+.ws-head { padding-top: 56px; padding-bottom: 28px; display: flex; flex-direction: column; gap: 22px; }
+.ws-head h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.08; letter-spacing: -.02em; }
+
+/* The one line that answers the question. */
+.ws-overall {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  align-items: center;
+  max-width: 760px;
+  padding: 18px 22px;
+  border: 3px solid var(--wh-ink);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 6px 6px 0 var(--wh-ink);
+}
+.ws-overall strong { font-size: clamp(19px, 2.6vw, 24px); }
+.ws-overall small { grid-column: 2; font-size: 14px; color: var(--wh-muted-2); }
+.ws-overall .ws-dot { width: 16px; height: 16px; grid-row: span 2; }
+.ws-overall--up { --ws-c: var(--ws-up); }
+.ws-overall--degraded { --ws-c: var(--ws-degraded); }
+.ws-overall--down { --ws-c: var(--ws-down); }
+.ws-overall--unknown { --ws-c: var(--ws-unknown); }
+
+.ws-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ws-c, var(--ws-unknown)); position: relative; flex: none; }
+/* A live beat on the main dot. */
+.ws-overall .ws-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ws-c);
+  animation: ws-beat 2.2s ease-out infinite;
+}
+@keyframes ws-beat { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.6); opacity: 0; } }
+
+.ws-parts { display: flex; flex-direction: column; gap: 14px; }
+.ws-part {
+  padding: 18px 20px 14px;
+  background: #fff;
+  border: 2px solid var(--wh-ink);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ws-part-top, .ws-incident-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ws-part-top strong { font-size: 17px; }
+
+.ws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--wh-cream);
+  border: 1.5px solid var(--wh-cream-2);
+  white-space: nowrap;
+}
+.ws-pill--up { --ws-c: var(--ws-up); }
+.ws-pill--degraded { --ws-c: var(--ws-degraded); }
+.ws-pill--down { --ws-c: var(--ws-down); }
+.ws-pill--unknown { --ws-c: var(--ws-unknown); }
+
+/* A bar a day; each grows up from the floor, left to right, as the page opens. */
+.ws-bars { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; height: 34px; align-items: end; }
+.ws-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ws-none);
+  transform-origin: bottom;
+  animation: ws-grow .5s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 6ms + .25s);
+}
+.ws-bar:hover { filter: brightness(.88); }
+.ws-bar--up { background: var(--ws-up); }
+.ws-bar--degraded { background: var(--ws-degraded); }
+.ws-bar--down { background: var(--ws-down); }
+@keyframes ws-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.ws-part-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--wh-muted-2); }
+.ws-30 { display: none; }
+
+.ws-incidents { padding-top: 48px; display: flex; flex-direction: column; gap: 16px; }
+.ws-incidents h2 { font-size: clamp(22px, 3vw, 28px); letter-spacing: -.01em; }
+.ws-none { color: var(--wh-muted); }
+.ws-incident-list { display: flex; flex-direction: column; gap: 10px; }
+.ws-incident {
+  padding: 14px 18px;
+  background: #fff;
+  border: 2px solid var(--wh-cream-2);
+  border-left: 6px solid var(--ws-c);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ws-incident--degraded { --ws-c: var(--ws-degraded); }
+.ws-incident--down { --ws-c: var(--ws-down); }
+.ws-incident--up { --ws-c: var(--ws-up); }
+.ws-incident-when { font-size: 14px; color: var(--wh-muted-2); }
+
+/* A phone: the last 30 days, so each day stays wide enough to see. */
+@media (max-width: 640px) {
+  .ws-head { padding-top: 36px; }
+  .ws-bars { grid-template-columns: repeat(30, minmax(0, 1fr)); height: 30px; }
+  .ws-bar:nth-child(-n + 60) { display: none; }
+  .ws-90 { display: none; }
+  .ws-30 { display: inline; }
+  .ws-part { padding: 16px 16px 12px; }
+  .ws-incident-top { flex-wrap: wrap; }
+  .ws-part-top strong { font-size: 16px; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-bar { animation: none; }
+  .ws-overall .ws-dot::after { animation: none; }
+}

@@ -64,6 +64,7 @@ export default function LandingFooter({ home = "" }: { home?: string }) {
           <Link href="/event">Events</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/drivers">Drive with Wheelers</Link>
+          <Link href="/status">Status</Link>
           <Link href="/privacy">Privacy Policy</Link>
           <Link href="/terms">Terms of Service</Link>
         </div>
