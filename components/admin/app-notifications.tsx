@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Card } from "@/components/admin/ui";
 import { AdminApiError, adminJson } from "@/lib/admin-api";
-import { adminApp } from "@/lib/admin-app";
+import { adminApp, subscribeAdminApp } from "@/lib/admin-app";
 
 /**
  * Account → Notifications. Only inside the Wheelers Admin app: one switch per kind the server offers
@@ -17,16 +17,28 @@ type Load =
   | { state: "loading" }
   | { state: "missing" }
   | { state: "failed"; message: string }
-  | { state: "ready"; kinds: Kind[] };
+  | { state: "ready"; kinds: Kind[]; noDevice: boolean };
 
-const noSubscribe = () => () => undefined;
+const NOT_YET = "Not available yet. Ask the owner.";
 
-const failedText = (error: unknown) => (error instanceof Error ? error.message : "That did not work. Try again.");
+/** The server's own words, unless it gave none ("Request failed (HTTP …)"). */
+function said(error: unknown, fallback: string): string {
+  if (!(error instanceof Error) || error.message.startsWith("Request failed")) return fallback;
+  return error.message;
+}
+
+/** No phone registered for this admin: `devices` as a list or a count; absent says nothing. */
+function noDevices(devices: unknown): boolean {
+  if (Array.isArray(devices)) return devices.length === 0;
+  return devices === 0;
+}
+
+// The app's marker and token can arrive after the page has drawn; it fires wheelers-app-push then.
+const useInApp = () => useSyncExternalStore(subscribeAdminApp, () => adminApp() !== null, () => null);
+const usePushToken = () => useSyncExternalStore(subscribeAdminApp, () => adminApp()?.pushToken ?? null, () => null);
 
 export function AppNotifications() {
-  // The app sets its marker before the page loads; the server render has no window (null: nothing yet).
-  const inApp = useSyncExternalStore(noSubscribe, () => adminApp() !== null, () => null);
-
+  const inApp = useInApp();
   if (inApp === null) return null;
   if (!inApp) {
     return (
@@ -39,33 +51,47 @@ export function AppNotifications() {
 }
 
 function InAppNotifications() {
+  const pushToken = usePushToken();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [saving, setSaving] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [test, setTest] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const [test, setTest] = useState<{ busy: boolean; ok: boolean; said: string | null }>({ busy: false, ok: false, said: null });
+  const clearTest = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    adminJson<{ kinds?: Kind[] }>("/admin/me/notifications")
-      .then((body) => { if (!cancelled) setLoad({ state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [] }); })
+    adminJson<{ kinds?: Kind[]; devices?: unknown }>("/admin/me/notifications")
+      .then((body) => {
+        if (cancelled) return;
+        setLoad({ state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [], noDevice: noDevices(body?.devices) });
+      })
       .catch((error) => {
         if (cancelled) return;
         if (error instanceof AdminApiError && error.status === 404) setLoad({ state: "missing" });
-        else setLoad({ state: "failed", message: failedText(error) });
+        else setLoad({ state: "failed", message: said(error, "Could not load.") });
       });
     return () => { cancelled = true; };
   }, [attempt]);
   const retry = () => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); };
 
+  useEffect(() => () => { if (clearTest.current) clearTimeout(clearTest.current); }, []);
+  const showTest = (next: { ok: boolean; said: string | null }) => {
+    if (clearTest.current) clearTimeout(clearTest.current);
+    setTest({ busy: false, ...next });
+    // A success clears itself after a few seconds; a problem stays until the next try.
+    if (next.ok) clearTest.current = setTimeout(() => setTest({ busy: false, ok: false, said: null }), 6000);
+  };
+
   async function flip(kind: Kind) {
     if (load.state !== "ready" || saving) return;
     const on = !kind.on;
     const set = (value: boolean) =>
-      setLoad((prev) => (prev.state === "ready" ? { state: "ready", kinds: prev.kinds.map((k) => (k.kind === kind.kind ? { ...k, on: value } : k)) } : prev));
+      setLoad((prev) => (prev.state === "ready" ? { ...prev, kinds: prev.kinds.map((k) => (k.kind === kind.kind ? { ...k, on: value } : k)) } : prev));
     set(on);
     setSaving(kind.kind);
     setProblem(null);
+    if (test.ok) showTest({ ok: false, said: null });
     try {
       await adminJson("/admin/me/notifications", {
         method: "PUT",
@@ -74,7 +100,7 @@ function InAppNotifications() {
       });
     } catch (error) {
       set(!on);
-      setProblem(error instanceof AdminApiError && error.status === 404 ? "Not available yet." : failedText(error));
+      setProblem(error instanceof AdminApiError && error.status === 404 ? NOT_YET : `Could not save '${kind.label}'. Try again.`);
     } finally {
       setSaving(null);
     }
@@ -82,12 +108,21 @@ function InAppNotifications() {
 
   async function sendTest() {
     if (test.busy) return;
-    setTest({ busy: true, said: null });
+    if (clearTest.current) clearTimeout(clearTest.current);
+    setTest({ busy: true, ok: false, said: null });
     try {
       await adminJson("/admin/me/notifications/test", { method: "POST" });
-      setTest({ busy: false, said: "Sent." });
+      showTest({ ok: true, said: "Test sent. Look for it on your phone." });
     } catch (error) {
-      setTest({ busy: false, said: error instanceof AdminApiError && error.status === 404 ? "Not available yet." : failedText(error) });
+      const status = error instanceof AdminApiError ? error.status : 0;
+      showTest({
+        ok: false,
+        said:
+          status === 404 ? NOT_YET
+          : status === 409 ? "This phone is not registered. Close and reopen the app, then try again."
+          : status === 503 ? "Notifications are off on the server. Ask the owner."
+          : said(error, "Could not send. Try again."),
+      });
     }
   }
 
@@ -96,7 +131,7 @@ function InAppNotifications() {
       {load.state === "loading" ? (
         <p className="admin-muted-line">Loading…</p>
       ) : load.state === "missing" ? (
-        <p className="admin-muted-line">Not available yet.</p>
+        <p className="admin-muted-line">{NOT_YET}</p>
       ) : load.state === "failed" ? (
         <div className="admin-notify-row">
           <span role="alert" className="admin-text-red">{load.message}</span>
@@ -104,8 +139,11 @@ function InAppNotifications() {
         </div>
       ) : (
         <>
+          {!pushToken || load.noDevice ? (
+            <p className="admin-notify-off">Notifications are off on this phone. Turn them on in your phone&apos;s settings for Wheelers Admin.</p>
+          ) : null}
           {load.kinds.length === 0 ? (
-            <p className="admin-muted-line">None for your areas.</p>
+            <p className="admin-muted-line">No notifications for your role.</p>
           ) : (
             <ul className="admin-notify-list">
               {load.kinds.map((kind) => (
@@ -129,7 +167,7 @@ function InAppNotifications() {
             <button type="button" className="admin-btn-ghost" onClick={() => void sendTest()} disabled={test.busy}>
               {test.busy ? "Sending…" : "Send a test"}
             </button>
-            {test.said ? <span className={test.said === "Sent." ? "admin-text-green" : "admin-text-red"}>{test.said}</span> : null}
+            <span role="status" className={test.ok ? "admin-text-green" : "admin-text-red"}>{test.said}</span>
           </div>
         </>
       )}

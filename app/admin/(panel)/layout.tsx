@@ -335,16 +335,20 @@ export default function AdminPanelLayout({
     return () => { cancelled = true; clearInterval(timer); };
   }, [ready, isOwner]);
 
-  // Inside the Wheelers Admin app: ask for notifications once, and register the phone's token
-  // (now, or when the app hands it over). The account must be set up first (the server refuses).
+  // Inside the Wheelers Admin app: ask for notifications once, and register the phone's token. Now,
+  // and on every wheelers-app-push (the app's marker can land after this runs, and a token can come
+  // later). The account must be set up first (the server refuses).
   const adminKey = admin ? admin.id ?? admin.username : null;
   useEffect(() => {
-    if (!ready || !adminKey || mustFixAccount || !adminApp()) return;
-    askAppForPush();
-    void registerAppPush(adminKey);
-    const onPush = () => void registerAppPush(adminKey);
-    window.addEventListener(ADMIN_APP_PUSH_EVENT, onPush);
-    return () => window.removeEventListener(ADMIN_APP_PUSH_EVENT, onPush);
+    if (!ready || !adminKey || mustFixAccount) return;
+    const onApp = () => {
+      if (!adminApp()) return;
+      askAppForPush();
+      void registerAppPush(adminKey);
+    };
+    onApp();
+    window.addEventListener(ADMIN_APP_PUSH_EVENT, onApp);
+    return () => window.removeEventListener(ADMIN_APP_PUSH_EVENT, onApp);
   }, [ready, adminKey, mustFixAccount]);
 
   const [signingOut, setSigningOut] = useState(false);
