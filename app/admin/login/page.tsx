@@ -30,12 +30,80 @@ function AdminLoginForm() {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // The authenticator app is required and not set up yet: it is set up here, on the sign-in card,
+  // before the dashboard opens (Timi, 11 Dec 2026). The password just typed starts it.
+  const [setupFor, setSetupFor] = useState<{ role?: string } | null>(null);
+  const [qr, setQr] = useState<{ qrSvg: string; secret: string } | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const home = (role?: string) => (role === "SUPPORT" ? SUPPORT_HOME : "/admin/dashboard");
 
   function signedIn(data: { accessToken: string; admin?: { role?: string; mustSetUpAuthenticator?: boolean; mustChangePassword?: boolean }; expiresAt?: string }) {
     saveSession(data.accessToken, data.admin, data.expiresAt);
-    // The app to set up or a reset password to change: Account first. Support has its own desk.
-    if (data.admin?.mustSetUpAuthenticator || data.admin?.mustChangePassword) router.push("/admin/dashboard/account");
-    else router.push(data.admin?.role === "SUPPORT" ? SUPPORT_HOME : "/admin/dashboard");
+    // A reset password to change: Account first. Support has its own desk.
+    if (data.admin?.mustChangePassword) router.push("/admin/dashboard/account");
+    else if (data.admin?.mustSetUpAuthenticator) {
+      setSetupFor({ role: data.admin.role });
+      void startSetup();
+    } else router.push(home(data.admin?.role));
+  }
+
+  async function startSetup() {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await adminFetch("/admin/me/authenticator/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current: password.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && typeof data.qrSvg === "string" && typeof data.secret === "string") {
+        setQr({ qrSvg: data.qrSvg, secret: data.secret });
+        setCode("");
+      } else setError(failed(data, "That did not work. Try again."));
+    } catch {
+      setError("Failed to connect to server");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function confirmSetup(e: React.FormEvent) {
+    e.preventDefault();
+    const digits = code.replace(/\s/g, "");
+    if (digits.length !== 6) return;
+    setError("");
+    setLoading(true);
+    try {
+      const res = await adminFetch("/admin/me/authenticator/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: digits }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.backupCodes)) {
+        // Turning it on signs other logins out; this browser goes on with the new one, set up.
+        let saved: Record<string, unknown> | null = null;
+        try { saved = JSON.parse(localStorage.getItem("wheelers_admin_user") ?? "null"); } catch { saved = null; }
+        const admin = saved ? { ...saved, mustSetUpAuthenticator: false, authenticator: true } : saved;
+        if (typeof data.accessToken === "string") saveSession(data.accessToken, admin, typeof data.expiresAt === "string" ? data.expiresAt : undefined);
+        else if (admin) localStorage.setItem("wheelers_admin_user", JSON.stringify(admin));
+        setBackupCodes(data.backupCodes.map(String));
+        setQr(null);
+        setPassword("");
+        return;
+      }
+      setError(failed(data, "Wrong code. Type the 6 digits the app shows now."));
+      setCode("");
+      // Five wrong codes, or the QR gone: a fresh QR.
+      if (data.code === "TOO_MANY_TRIES" || data.code === "NO_PENDING") setQr(null);
+    } catch {
+      setError("Failed to connect to server");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const failed = (data: { error?: string; triesLeft?: number }, fallback: string) =>
@@ -155,15 +223,46 @@ function AdminLoginForm() {
           <span>Wheelers</span>
         </div>
         <h1>Admin Panel</h1>
-        <p className="subtitle">{forgot ? "Set a new password" : ticket ? "Open your authenticator app" : "Sign in to manage your platform"}</p>
+        <p className="subtitle">{backupCodes ? "Save your backup codes" : setupFor ? "Set up your authenticator app" : forgot ? "Set a new password" : ticket ? "Open your authenticator app" : "Sign in to manage your platform"}</p>
 
-        {ended && !error && !ticket && !forgot && !note && (
+        {ended && !error && !ticket && !forgot && !note && !setupFor && (
           <div className="admin-login-error">Your session ended after 2 hours. Sign in again to continue.</div>
         )}
         {note && <div className="admin-login-error" style={{ background: "#E8F5EC", color: "#1E7B4F" }}>{note}</div>}
         {error && <div className="admin-login-error">{error}</div>}
 
-        {forgot ? (
+        {backupCodes ? (
+          <div className="admin-login-form">
+            <p style={{ margin: 0, fontSize: 14, color: "#4A423C" }}>Each code signs you in once if you lose your phone. They are not shown again.</p>
+            <pre style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 15, lineHeight: 1.7, background: "#F7F2EC", padding: "10px 14px", borderRadius: 8, margin: 0, columns: 2 }}>{backupCodes.join("\n")}</pre>
+            <button type="button" style={linkStyle} onClick={() => { void navigator.clipboard?.writeText(backupCodes.join("\n")).then(() => setCopied(true)).catch(() => undefined); }}>{copied ? "Copied" : "Copy codes"}</button>
+            <button type="button" className="admin-login-btn" onClick={() => window.location.replace(home(setupFor?.role))}>I saved them</button>
+          </div>
+        ) : setupFor ? (
+          qr ? (
+            <form onSubmit={confirmSetup} className="admin-login-form">
+              <p style={{ margin: 0, fontSize: 14, color: "#4A423C" }}>In Google Authenticator or any authenticator app, tap + and scan this. Then type the 6 digits it shows.</p>
+              {/* Our server's QR of the otpauth link: drawn there, so the secret never goes to a third party. */}
+              <div aria-label="QR code for your authenticator app" style={{ width: 200, height: 200, background: "#fff", padding: 6, borderRadius: 8, border: "1px solid #E8DDD3", alignSelf: "center" }} dangerouslySetInnerHTML={{ __html: qr.qrSvg }} />
+              <div style={{ fontSize: 13, color: "#786F68" }}>
+                Cannot scan? Enter this key: <code style={{ fontFamily: "ui-monospace, Menlo, monospace", color: "#1F1A17", userSelect: "all", overflowWrap: "anywhere" }}>{qr.secret}</code>
+              </div>
+              <div className="admin-login-field">
+                <label>6-digit code</label>
+                <input type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))} required autoFocus maxLength={7} />
+              </div>
+              <button type="submit" className="admin-login-btn" disabled={loading || code.replace(/\s/g, "").length !== 6}>
+                {loading ? "Checking..." : "Turn on and continue"}
+              </button>
+            </form>
+          ) : (
+            <div className="admin-login-form">
+              <button type="button" className="admin-login-btn" disabled={loading} onClick={() => void startSetup()}>
+                {loading ? "Starting..." : "Show the QR code"}
+              </button>
+            </div>
+          )
+        ) : forgot ? (
           <form onSubmit={sendForgot} className="admin-login-form">
             <div className="admin-login-field">
               <label>Username</label>

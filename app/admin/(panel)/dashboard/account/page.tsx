@@ -62,7 +62,7 @@ export default function AccountPage() {
       ) : null}
       <div style={{ display: "grid", gap: 16, maxWidth: 560 }}>
         {admin?.mustChangePassword ? null : <Authenticator on={admin?.authenticator === true} onDone={() => doneNext("authenticator")} />}
-        <Password withCode={admin?.authenticator === true} onDone={() => doneNext("password")} />
+        <Password withCode={admin?.authenticator === true} forced={admin?.mustChangePassword === true} onDone={() => doneNext("password")} />
       </div>
     </>
   );
@@ -186,7 +186,9 @@ function Authenticator({ on, onDone }: { on: boolean; onDone: () => void }) {
   );
 }
 
-function Password({ withCode, onDone }: { withCode: boolean; onDone: () => void }) {
+function Password({ withCode, forced, onDone }: { withCode: boolean; forced: boolean; onDone: () => void }) {
+  // Closed until asked for (Timi, 11 Dec 2026), unless a reset on the server makes it the next step.
+  const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -213,6 +215,7 @@ function Password({ withCode, onDone }: { withCode: boolean; onDone: () => void 
         saveSession(r.body.accessToken, saved, typeof r.body.expiresAt === "string" ? r.body.expiresAt : undefined);
         setCurrent(""); setNext(""); setAgain(""); setCode("");
         setDone(true);
+        setOpen(false);
         onDone();
       } else {
         setProblem(said(r, "That did not work. Try again."));
@@ -223,6 +226,17 @@ function Password({ withCode, onDone }: { withCode: boolean; onDone: () => void 
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!forced && !open) {
+    return (
+      <Card title="Password" padded>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <button type="button" className="admin-btn-ghost" onClick={() => { setOpen(true); setDone(false); }}>Change password</button>
+          {done ? <span style={okStyle}>Changed. Your other devices are signed out.</span> : null}
+        </div>
+      </Card>
+    );
   }
 
   return (
@@ -236,6 +250,7 @@ function Password({ withCode, onDone }: { withCode: boolean; onDone: () => void 
         ) : null}
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <button type="submit" className="admin-btn-primary" disabled={busy || !ready}>{busy ? "Saving…" : "Change password"}</button>
+          {forced ? null : <button type="button" className="admin-btn-ghost" onClick={() => { setOpen(false); setProblem(null); setCurrent(""); setNext(""); setAgain(""); setCode(""); }}>Cancel</button>}
           {mismatch ? <span style={errorStyle}>The two new passwords differ.</span> : null}
           {problem ? <span role="alert" style={errorStyle}>{problem}</span> : null}
           {done ? <span style={okStyle}>Changed. Your other devices are signed out.</span> : null}
