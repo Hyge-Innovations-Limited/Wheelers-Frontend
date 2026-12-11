@@ -19,7 +19,7 @@ const DAY_WORD: Record<DayStatus, string> = { up: "Working", degraded: "Slow at 
 
 const lagosTime = (at: number) => new Date(at).toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
 const lagosDate = (at: number) => new Date(at).toLocaleDateString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short" });
-const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 
 function howLong(minutes: number): string {
   if (minutes < 1) return "Under 1 min";
@@ -90,7 +90,7 @@ export default function StatusView({ status }: { status: PublicStatus | null }) 
                     {status.incidents.map((incident) => (
                       <StaggerItem key={`${incident.from}-${incident.parts.join()}`} className={`ws-incident ws-incident--${incident.status}`}>
                         <div className="ws-incident-top">
-                          <strong>{incident.parts.length === 5 ? "All of Wheelers" : incident.parts.join(", ")}</strong>
+                          <strong>{incident.parts.length === status.parts.length ? "All of Wheelers" : incident.parts.join(", ")}</strong>
                           <span className={`ws-pill ws-pill--${incident.status}`}>
                             <span className="ws-dot" aria-hidden="true" />
                             {incident.to === null ? `${WORD[incident.status]} now` : WORD[incident.status]}
