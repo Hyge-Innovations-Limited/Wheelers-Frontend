@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Card } from "@/components/admin/ui";
 import { AdminApiError, adminJson } from "@/lib/admin-api";
-import { adminApp, subscribeAdminApp } from "@/lib/admin-app";
+import { ADMIN_PUSH_REGISTERED_EVENT, adminApp, subscribeAdminApp } from "@/lib/admin-app";
 
 /**
  * Account → Notifications. Only inside the Wheelers Admin app: one switch per kind the server offers
@@ -21,10 +21,10 @@ type Load =
 
 const NOT_YET = "Not available yet. Ask the owner.";
 
-/** The server's own words, unless it gave none ("Request failed (HTTP …)"). */
+/** The server's own words (or "Cannot reach…"), else this card's own. */
 function said(error: unknown, fallback: string): string {
-  if (!(error instanceof Error) || error.message.startsWith("Request failed")) return fallback;
-  return error.message;
+  if (error instanceof AdminApiError && (error.fromServer || error.status === 0)) return error.message;
+  return fallback;
 }
 
 /** No phone registered for this admin: `devices` as a list or a count; absent says nothing. */
@@ -37,17 +37,9 @@ function noDevices(devices: unknown): boolean {
 const useInApp = () => useSyncExternalStore(subscribeAdminApp, () => adminApp() !== null, () => null);
 const usePushToken = () => useSyncExternalStore(subscribeAdminApp, () => adminApp()?.pushToken ?? null, () => null);
 
+// Only inside the Wheelers Admin app. On the plain web nothing is drawn and nothing is asked of the server.
 export function AppNotifications() {
-  const inApp = useInApp();
-  if (inApp === null) return null;
-  if (!inApp) {
-    return (
-      <Card title="Notifications" padded>
-        <p style={{ margin: 0 }}>Get the Wheelers Admin app for notifications.</p>
-      </Card>
-    );
-  }
-  return <InAppNotifications />;
+  return useInApp() ? <InAppNotifications /> : null;
 }
 
 function InAppNotifications() {
@@ -58,22 +50,33 @@ function InAppNotifications() {
   const [test, setTest] = useState<{ busy: boolean; ok: boolean; said: string | null }>({ busy: false, ok: false, said: null });
   const clearTest = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
+  // Only the latest answer counts: the first load can still be running when the phone gets registered.
+  const latest = useRef(0);
+  const fetchKinds = useCallback((quiet: boolean) => {
+    const mine = ++latest.current;
     adminJson<{ kinds?: Kind[]; devices?: unknown }>("/admin/me/notifications")
       .then((body) => {
-        if (cancelled) return;
+        if (mine !== latest.current) return;
         setLoad({ state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [], noDevice: noDevices(body?.devices) });
       })
       .catch((error) => {
-        if (cancelled) return;
-        if (error instanceof AdminApiError && error.status === 404) setLoad({ state: "missing" });
-        else setLoad({ state: "failed", message: said(error, "Could not load.") });
+        if (mine !== latest.current) return;
+        const next: Load = error instanceof AdminApiError && error.status === 404 ? { state: "missing" } : { state: "failed", message: said(error, "Could not load.") };
+        // A quiet reload that fails keeps what is on screen.
+        setLoad((prev) => (quiet && prev.state !== "loading" ? prev : next));
       });
-    return () => { cancelled = true; };
-  }, [attempt]);
-  const retry = () => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); };
+  }, []);
+  useEffect(() => {
+    fetchKinds(false);
+    // The phone was just registered: "off on this phone" may no longer be true.
+    const registered = () => fetchKinds(true);
+    window.addEventListener(ADMIN_PUSH_REGISTERED_EVENT, registered);
+    return () => {
+      latest.current += 1;
+      window.removeEventListener(ADMIN_PUSH_REGISTERED_EVENT, registered);
+    };
+  }, [fetchKinds]);
+  const retry = () => { setLoad({ state: "loading" }); fetchKinds(false); };
 
   useEffect(() => () => { if (clearTest.current) clearTimeout(clearTest.current); }, []);
   const showTest = (next: { ok: boolean; said: string | null }) => {

@@ -2384,7 +2384,7 @@ a.act-name { text-decoration: underline; text-underline-offset: 3px; }
 .admin-notify-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .admin-switch {
   position: relative; flex-shrink: 0; width: 44px; height: 26px; padding: 0;
-  border: 0; border-radius: 999px; background: #B8AEA3; cursor: pointer; transition: background 0.15s;
+  border: 0; border-radius: 999px; background: #8C8379; cursor: pointer; transition: background 0.15s;
 }
 /* A finger-sized hit area around the small track; the look is unchanged. */
 .admin-switch::before { content: ""; position: absolute; inset: -9px -6px; }
@@ -2392,7 +2392,7 @@ a.act-name { text-decoration: underline; text-underline-offset: 3px; }
   content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
   border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s;
 }
-.admin-switch[aria-checked="true"] { background: var(--adm-green); }
+.admin-switch[aria-checked="true"] { background: #0B7A55; }
 .admin-switch[aria-checked="true"]::after { transform: translateX(18px); }
 .admin-switch:disabled { opacity: 0.6; cursor: progress; }
 .admin-switch:focus-visible { outline: 2px solid var(--adm-orange); outline-offset: 2px; }

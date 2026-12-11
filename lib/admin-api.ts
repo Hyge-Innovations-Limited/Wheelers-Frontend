@@ -80,6 +80,8 @@ export class AdminApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The message is the server's own words, not our general one. */
+    readonly fromServer = false,
   ) {
     super(message);
     this.name = "AdminApiError";
@@ -116,11 +118,12 @@ export async function adminJson<T>(path: string, init?: RequestInit): Promise<T>
   }
 
   if (!res.ok) {
-    const message =
-      parsed && typeof parsed === "object" && typeof (parsed as { error?: unknown }).error === "string"
-        ? (parsed as { error: string }).error
-        : `Request failed (HTTP ${res.status})`;
-    throw new AdminApiError(message, res.status);
+    const own = parsed && typeof parsed === "object" && typeof (parsed as { error?: unknown }).error === "string"
+      ? (parsed as { error: string }).error
+      : null;
+    // No words from the server: plain ones, not "HTTP 502".
+    const message = own ?? (res.status >= 500 ? "Something went wrong on our side. Try again." : "That did not work. Try again.");
+    throw new AdminApiError(message, res.status, own !== null);
   }
 
   return parsed as T;

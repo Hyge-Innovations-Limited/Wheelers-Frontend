@@ -23,6 +23,8 @@ declare global {
 }
 
 export const ADMIN_APP_PUSH_EVENT = "wheelers-app-push";
+/** Fired on window once the server has this phone (the Notifications card loads again). */
+export const ADMIN_PUSH_REGISTERED_EVENT = "wheelers-admin-push-registered";
 const ASKED_KEY = "wheelers_admin_push_asked";
 const SENT_KEY = "wheelers_admin_push_sent";
 
@@ -73,19 +75,24 @@ export function askAppForPush(): void {
 }
 
 const inFlight = new Map<string, Promise<void>>();
+// Refused (404 no admin push yet, 409, 503): not sent again on every event, only on the next load.
+const refused = new Set<string>();
+// Bumped on sign out: a register still running then saves nothing.
+let signOuts = 0;
 
 /**
- * Register this phone for admin notifications. Sent once per token per signed-in admin; a 404
- * (server without admin push yet) or a failure is left alone and tried again on the next load.
+ * Register this phone for admin notifications. Sent once per token per signed-in admin; a refusal
+ * waits for the next load, a network failure for the next event or load.
  */
 export function registerAppPush(adminKey: string): Promise<void> {
   const app = adminApp();
   if (!app?.pushToken) return Promise.resolve();
   const sent = `${adminKey}:${app.pushToken}`;
-  if (recalled(SENT_KEY) === sent) return Promise.resolve();
+  if (recalled(SENT_KEY) === sent || refused.has(sent)) return Promise.resolve();
   // The event and the first load can both ask at once: one request per admin and token.
   const running = inFlight.get(sent);
   if (running) return running;
+  const round = signOuts;
   const request = (async () => {
     try {
       const res = await adminFetch("/admin/me/push-device", {
@@ -93,7 +100,13 @@ export function registerAppPush(adminKey: string): Promise<void> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expoPushToken: app.pushToken, platform: app.platform, deviceName: app.deviceName }),
       });
-      if (res.ok) remember(SENT_KEY, sent);
+      if (round !== signOuts) return;
+      if (res.ok) {
+        remember(SENT_KEY, sent);
+        window.dispatchEvent(new Event(ADMIN_PUSH_REGISTERED_EVENT));
+      } else if (res.status === 404 || res.status === 409 || res.status === 503) {
+        refused.add(sent);
+      }
     } catch {
       // Offline or the server is down: next load tries again.
     } finally {
@@ -107,11 +120,15 @@ export function registerAppPush(adminKey: string): Promise<void> {
 /** On sign out, before the session is cleared: this phone stops getting this admin's notifications. */
 export async function unregisterAppPush(): Promise<void> {
   const app = adminApp();
+  signOuts += 1;
   remember(SENT_KEY, null);
   remember(ASKED_KEY, null);
   askedHere = false;
+  refused.clear();
   if (!app?.pushToken) return;
-  // A session already over would only get a 401 (and the "session ended" page): the server drops it.
+  // A session already over would only get a 401 (and the "session ended" page), so nothing is sent.
+  // The server does not drop the device when a session ends: this phone keeps getting this admin's
+  // notifications until the device is removed on the server.
   const expiresAt = sessionExpiresAt();
   if (expiresAt !== null && Date.now() >= expiresAt) return;
   const controller = new AbortController();
