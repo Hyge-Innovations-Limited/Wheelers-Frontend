@@ -52,12 +52,19 @@ function InAppNotifications() {
 
   // Only the latest answer counts: the first load can still be running when the phone gets registered.
   const latest = useRef(0);
+  // A switch saving now, or flipped since a quiet reload set off: that reload must not undo it on screen.
+  const savingNow = useRef(false);
+  const flips = useRef(0);
   const fetchKinds = useCallback((quiet: boolean) => {
     const mine = ++latest.current;
+    const flipsAtStart = flips.current;
     adminJson<{ kinds?: Kind[]; devices?: unknown }>("/admin/me/notifications")
       .then((body) => {
         if (mine !== latest.current) return;
-        setLoad({ state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [], noDevice: noDevices(body?.devices) });
+        const fresh: Load = { state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [], noDevice: noDevices(body?.devices) };
+        const switchesBusy = quiet && (savingNow.current || flips.current !== flipsAtStart);
+        // Then only the "off on this phone" note is taken from it; the switches stay as they are.
+        setLoad((prev) => (switchesBusy && prev.state === "ready" && fresh.state === "ready" ? { ...prev, noDevice: fresh.noDevice } : fresh));
       })
       .catch((error) => {
         if (mine !== latest.current) return;
@@ -92,6 +99,8 @@ function InAppNotifications() {
     const set = (value: boolean) =>
       setLoad((prev) => (prev.state === "ready" ? { ...prev, kinds: prev.kinds.map((k) => (k.kind === kind.kind ? { ...k, on: value } : k)) } : prev));
     set(on);
+    flips.current += 1;
+    savingNow.current = true;
     setSaving(kind.kind);
     setProblem(null);
     if (test.ok) showTest({ ok: false, said: null });
@@ -105,6 +114,7 @@ function InAppNotifications() {
       set(!on);
       setProblem(error instanceof AdminApiError && error.status === 404 ? NOT_YET : `Could not save '${kind.label}'. Try again.`);
     } finally {
+      savingNow.current = false;
       setSaving(null);
     }
   }

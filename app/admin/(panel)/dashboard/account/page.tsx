@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { AppNotifications } from "@/components/admin/app-notifications";
 import { adminFetch, saveSession } from "@/lib/admin-api";
+import { forgetAppPush, registerAppPush } from "@/lib/admin-app";
 import { SUPPORT_HOME, useAdminSession } from "@/lib/admin-session";
 
 /**
@@ -47,6 +48,13 @@ export default function AccountPage() {
       }
     } catch {
       // The layout asks the server again anyway.
+    }
+    if (fixed === "password") {
+      // The server turned this phone's notifications off with the password. Register it again now,
+      // or, while the account is still being fixed, when the dashboard next loads.
+      forgetAppPush();
+      const adminKey = admin ? admin.id ?? admin.username : null;
+      if (!blocked && adminKey) void registerAppPush(adminKey);
     }
     const left = fixed === "password" ? admin?.mustSetUpAuthenticator === true : admin?.mustChangePassword === true;
     if (blocked && !left) window.location.replace(admin?.role === "SUPPORT" ? SUPPORT_HOME : "/admin/dashboard");

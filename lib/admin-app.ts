@@ -75,14 +75,14 @@ export function askAppForPush(): void {
 }
 
 const inFlight = new Map<string, Promise<void>>();
-// Refused (404 no admin push yet, 409, 503): not sent again on every event, only on the next load.
+// Refused (404 no admin push yet, 409): not sent again on every event, only on the next load.
 const refused = new Set<string>();
 // Bumped on sign out: a register still running then saves nothing.
 let signOuts = 0;
 
 /**
- * Register this phone for admin notifications. Sent once per token per signed-in admin; a refusal
- * waits for the next load, a network failure for the next event or load.
+ * Register this phone for admin notifications. Sent once per token per signed-in admin; a 404 or 409
+ * waits for the next load, anything else for the next event or load.
  */
 export function registerAppPush(adminKey: string): Promise<void> {
   const app = adminApp();
@@ -93,7 +93,8 @@ export function registerAppPush(adminKey: string): Promise<void> {
   const running = inFlight.get(sent);
   if (running) return running;
   const round = signOuts;
-  const request = (async () => {
+  let request: Promise<void> | undefined = undefined;
+  request = (async () => {
     try {
       const res = await adminFetch("/admin/me/push-device", {
         method: "POST",
@@ -104,17 +105,30 @@ export function registerAppPush(adminKey: string): Promise<void> {
       if (res.ok) {
         remember(SENT_KEY, sent);
         window.dispatchEvent(new Event(ADMIN_PUSH_REGISTERED_EVENT));
-      } else if (res.status === 404 || res.status === 409 || res.status === 503) {
+      } else if (res.status === 404 || res.status === 409) {
+        // No such route yet, or the server will not take this token. A 503 (the proxy) is tried again.
         refused.add(sent);
       }
     } catch {
       // Offline or the server is down: next load tries again.
     } finally {
-      inFlight.delete(sent);
+      if (inFlight.get(sent) === request) inFlight.delete(sent);
     }
   })();
   inFlight.set(sent, request);
   return request;
+}
+
+/**
+ * After a password change (own, forced or forgotten) the server turns off every phone of that admin,
+ * this one too: forget it was sent so the next registerAppPush goes out again. Nothing on the web.
+ */
+export function forgetAppPush(): void {
+  if (!adminApp()) return;
+  remember(SENT_KEY, null);
+  refused.clear();
+  // A register sent before the change may have landed before it: a new one goes out.
+  inFlight.clear();
 }
 
 /** On sign out, before the session is cleared: this phone stops getting this admin's notifications. */
@@ -131,9 +145,15 @@ export async function unregisterAppPush(): Promise<void> {
   // notifications until the device is removed on the server.
   const expiresAt = sessionExpiresAt();
   if (expiresAt !== null && Date.now() >= expiresAt) return;
+  // One 4 s budget for both steps below.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
+    // A register still running would land after the DELETE and give this phone back to the admin
+    // who is signing out, so it finishes first.
+    const timeUp = new Promise<void>((resolve) => controller.signal.addEventListener("abort", () => resolve(), { once: true }));
+    await Promise.race([Promise.allSettled([...inFlight.values()]), timeUp]);
+    inFlight.clear();
     await adminFetch("/admin/me/push-device", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },

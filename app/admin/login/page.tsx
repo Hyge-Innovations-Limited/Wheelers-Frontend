@@ -4,6 +4,7 @@ import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminFetch, saveSession } from "@/lib/admin-api";
 import { SUPPORT_HOME, adminDeviceId } from "@/lib/admin-session";
+import { forgetAppPush } from "@/lib/admin-app";
 import "../../../styles/admin.css";
 
 export default function AdminLoginPage() {
@@ -191,6 +192,8 @@ function AdminLoginForm() {
         setCode("");
         return;
       }
+      // The server turned this admin's phones off: this one registers again after signing in.
+      forgetAppPush();
       setForgot(false);
       setPassword(""); setNext(""); setAgain(""); setCode("");
       setNote("Password changed. Sign in with the new one.");
