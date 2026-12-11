@@ -2074,10 +2074,21 @@
       linear-gradient(to left, var(--adm-paper) 40%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
       linear-gradient(to left, rgba(13, 13, 13, 0.14), rgba(13, 13, 13, 0)) right center / 14px 100% no-repeat scroll;
   }
+  /* The same on a table straight on the page (Users), over the cream. */
+  .admin-main > .admin-table-wrap {
+    background:
+      linear-gradient(to left, var(--cream) 40%, rgba(253, 246, 238, 0)) right center / 28px 100% no-repeat local,
+      linear-gradient(to left, rgba(13, 13, 13, 0.14), rgba(13, 13, 13, 0)) right center / 14px 100% no-repeat scroll;
+  }
 
   /* 16 px stops iOS zooming the page on focus; an input never pushes past its row. */
   .admin-input, .admin-search-input, .admin-select, .act-date input { font-size: 16px; }
   .admin-input { min-width: 0; }
+  /* Inputs styled inline on their page too (the blog title keeps its big type). */
+  .admin-layout input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .admin-layout select,
+  .admin-layout textarea:not(.be-title),
+  .admin-login-page input { font-size: 16px !important; }
 
   /* Every tap target at least 44 px. */
   .admin-menu-btn { width: 44px; height: 44px; }

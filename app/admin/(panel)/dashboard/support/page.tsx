@@ -197,7 +197,7 @@ export default function SupportInboxPage() {
 
           {showChat ? <div ref={chatTop} style={{ flex: "999 1 420px", minWidth: 0, scrollMarginTop: 72 }}>
             {phone ? (
-              <button type="button" className="admin-btn-ghost" onClick={() => setPicked(null)} style={{ marginBottom: 12 }}>‹ All chats</button>
+              <button type="button" className="admin-btn-ghost" onClick={() => { setPicked(null); window.scrollTo({ top: 0 }); }} style={{ marginBottom: 12 }}>‹ All chats</button>
             ) : null}
             {!selected ? null : !open ? (
               thread.error ? <ErrorState error={thread.error} onRetry={thread.refresh} /> : <Spinner label="Opening the chat" />

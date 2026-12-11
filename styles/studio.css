@@ -106,6 +106,9 @@
   .studio-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .studio-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-title { font-size: 26px; }
+  /* 16 px stops iOS zooming on focus; 44 px taps. */
+  .studio-search, .studio-inline-select, .studio-field select, .studio-field input { font-size: 16px; }
+  .studio-download, .studio-pager button, .studio-search, .studio-inline-select, .studio-source button, .studio-reset { min-height: 44px; }
 }
 
 .studio-missing { display: flex; flex-direction: column; gap: 6px; justify-content: center; min-height: 160px; padding: 18px; border: 1px dashed #d8d8d2; border-radius: 10px; color: var(--st-muted); background: #fbfbf9; }

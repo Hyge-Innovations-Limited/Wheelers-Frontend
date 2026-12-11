@@ -57,6 +57,7 @@ function LiveChart({ option, height = 300, onClick }: { option: Option; height?:
   const chart = useRef<echarts.ECharts | null>(null);
   const clickRef = useRef(onClick);
   const optionRef = useRef(option);
+  const fitted = useRef(false);
   useEffect(() => { clickRef.current = onClick; }, [onClick]);
   useEffect(() => {
     if (!box.current) return;
@@ -68,7 +69,7 @@ function LiveChart({ option, height = 300, onClick }: { option: Option; height?:
     });
     const resize = new ResizeObserver(() => {
       c.resize();
-      if (box.current) fitDonutLegend(c, box.current.clientWidth, optionRef.current);
+      if (box.current) fitted.current = fitDonutLegend(c, box.current.clientWidth, optionRef.current, fitted.current);
     });
     resize.observe(box.current);
     return () => { resize.disconnect(); c.dispose(); chart.current = null; };
@@ -77,7 +78,8 @@ function LiveChart({ option, height = 300, onClick }: { option: Option; height?:
     optionRef.current = option;
     if (!chart.current) return;
     chart.current.setOption(option, { notMerge: true });
-    if (box.current) fitDonutLegend(chart.current, box.current.clientWidth, option);
+    fitted.current = false;
+    if (box.current) fitted.current = fitDonutLegend(chart.current, box.current.clientWidth, option, false);
   }, [option]);
   return <div ref={box} style={{ width: "100%", height, cursor: onClick ? "pointer" : "default" }} />;
 }
@@ -142,11 +144,20 @@ export function barsOption(p: { rows: Array<{ label: string; value: number }>; n
 
 const DONUT_LEGEND = "donut-legend";
 
-/** On a phone (768 px and under) a donut's legend label longer than the right half of the chart wraps instead of being cut. */
-function fitDonutLegend(c: echarts.ECharts, width: number, option: Option): void {
+/**
+ * On a phone (768 px and under) a donut's legend label longer than the right half of the chart wraps
+ * instead of being cut. Wider again (a turned phone or tablet): the option as written. Says whether
+ * the legend is now fitted.
+ */
+function fitDonutLegend(c: echarts.ECharts, width: number, option: Option, fitted: boolean): boolean {
   const legend = (option as { legend?: { id?: string } }).legend;
-  if (legend?.id !== DONUT_LEGEND || width <= 0 || !window.matchMedia("(max-width: 768px)").matches) return;
-  c.setOption({ legend: { id: DONUT_LEGEND, textStyle: { width: Math.max(80, Math.floor(width / 2) - 18), overflow: "break" } } });
+  if (legend?.id !== DONUT_LEGEND || width <= 0) return fitted;
+  if (window.matchMedia("(max-width: 768px)").matches) {
+    c.setOption({ legend: { id: DONUT_LEGEND, textStyle: { width: Math.max(80, Math.floor(width / 2) - 18), overflow: "break" } } });
+    return true;
+  }
+  if (fitted) c.setOption(option, { notMerge: true });
+  return false;
 }
 
 /** A donut with its legend beside it: "Completed — 58.7%". */
