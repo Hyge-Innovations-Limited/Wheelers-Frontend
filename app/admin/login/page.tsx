@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminFetch, saveSession } from "@/lib/admin-api";
 import { SUPPORT_HOME, adminDeviceId } from "@/lib/admin-session";
@@ -36,20 +36,24 @@ function AdminLoginForm() {
   const [qr, setQr] = useState<{ qrSvg: string; secret: string } | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [copied, setCopied] = useState(false);
+  const starting = useRef(false);
 
   const home = (role?: string) => (role === "SUPPORT" ? SUPPORT_HOME : "/admin/dashboard");
 
-  function signedIn(data: { accessToken: string; admin?: { role?: string; mustSetUpAuthenticator?: boolean; mustChangePassword?: boolean }; expiresAt?: string }) {
+  async function signedIn(data: { accessToken: string; admin?: { role?: string; mustSetUpAuthenticator?: boolean; mustChangePassword?: boolean }; expiresAt?: string }) {
     saveSession(data.accessToken, data.admin, data.expiresAt);
     // A reset password to change: Account first. Support has its own desk.
     if (data.admin?.mustChangePassword) router.push("/admin/dashboard/account");
     else if (data.admin?.mustSetUpAuthenticator) {
       setSetupFor({ role: data.admin.role });
-      void startSetup();
+      // Awaited: the button stays on "Starting..." until the QR is here, so no second start races it.
+      await startSetup();
     } else router.push(home(data.admin?.role));
   }
 
   async function startSetup() {
+    if (starting.current) return;
+    starting.current = true;
     setError("");
     setLoading(true);
     try {
@@ -66,6 +70,7 @@ function AdminLoginForm() {
     } catch {
       setError("Failed to connect to server");
     } finally {
+      starting.current = false;
       setLoading(false);
     }
   }
@@ -138,7 +143,7 @@ function AdminLoginForm() {
         setCode("");
         return;
       }
-      signedIn(data);
+      await signedIn(data);
     } catch {
       setError("Failed to connect to server");
     } finally {
@@ -158,7 +163,7 @@ function AdminLoginForm() {
         body: JSON.stringify({ ticket, code: code.trim(), deviceId: adminDeviceId() }),
       });
       const data = await res.json();
-      if (res.ok) return signedIn(data);
+      if (res.ok) return await signedIn(data);
       // Five minutes are up: the password again.
       if (res.status === 401) { setTicket(null); setPassword(""); }
       setError(failed(data, "That code did not work."));
