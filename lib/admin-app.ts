@@ -187,6 +187,8 @@ export async function unregisterAppPush(): Promise<void> {
 // Sign out takes at most about 4 s: up to 1.5 s for a register still running, then 2.5 s for the DELETE.
 const WAIT_MS = 1500;
 const DELETE_MS = 2500;
+// A register that has not answered a minute after sign out gets no second DELETE (the old login is let go).
+const LATE_MS = 60_000;
 
 function deleteInit(token: string, signal?: AbortSignal): RequestInit {
   return { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expoPushToken: token }), signal };
@@ -230,9 +232,21 @@ async function leave(): Promise<void> {
   }
   // Still running: once it answers, the DELETE goes out once more, with the old login.
   if (!finished && auth) {
-    void settled.then(() => {
+    let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
+    const giveUp = new Promise<boolean>((resolve) => { giveUpTimer = setTimeout(() => resolve(false), LATE_MS); });
+    void Promise.race([settled, giveUp]).then(async (answered) => {
+      clearTimeout(giveUpTimer);
+      if (!answered) return;
+      // This phone was registered again since (the same admin signed back in): that row stays.
+      const mine = `:${pushToken}`;
+      if ([...inFlight.keys()].some((key) => key.endsWith(mine)) || recalled(SENT_KEY)?.endsWith(mine)) return;
       const init = deleteInit(pushToken);
-      return fetch(`${API_BASE}/admin/me/push-device`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${auth}` } });
+      const res = await fetch(`${API_BASE}/admin/me/push-device`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${auth}` } });
+      if (!res.ok) return;
+      // The phone is free now: an admin signed in meanwhile (refused with 409) registers again.
+      for (const key of refused) if (key.endsWith(mine)) refused.delete(key);
+      setInUse(null);
+      window.dispatchEvent(new Event(ADMIN_APP_PUSH_EVENT));
     }).catch(() => undefined);
   }
 }
