@@ -56,6 +56,7 @@ function LiveChart({ option, height = 300, onClick }: { option: Option; height?:
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const clickRef = useRef(onClick);
+  const optionRef = useRef(option);
   useEffect(() => { clickRef.current = onClick; }, [onClick]);
   useEffect(() => {
     if (!box.current) return;
@@ -65,11 +66,19 @@ function LiveChart({ option, height = 300, onClick }: { option: Option; height?:
       const params = p as { name?: string; seriesName?: string };
       if (params.name) clickRef.current?.({ name: params.name, seriesName: params.seriesName });
     });
-    const resize = new ResizeObserver(() => c.resize());
+    const resize = new ResizeObserver(() => {
+      c.resize();
+      if (box.current) fitDonutLegend(c, box.current.clientWidth, optionRef.current);
+    });
     resize.observe(box.current);
     return () => { resize.disconnect(); c.dispose(); chart.current = null; };
   }, []);
-  useEffect(() => { chart.current?.setOption(option, { notMerge: true }); }, [option]);
+  useEffect(() => {
+    optionRef.current = option;
+    if (!chart.current) return;
+    chart.current.setOption(option, { notMerge: true });
+    if (box.current) fitDonutLegend(chart.current, box.current.clientWidth, option);
+  }, [option]);
   return <div ref={box} style={{ width: "100%", height, cursor: onClick ? "pointer" : "default" }} />;
 }
 
@@ -131,6 +140,15 @@ export function barsOption(p: { rows: Array<{ label: string; value: number }>; n
   };
 }
 
+const DONUT_LEGEND = "donut-legend";
+
+/** On a phone (768 px and under) a donut's legend label longer than the right half of the chart wraps instead of being cut. */
+function fitDonutLegend(c: echarts.ECharts, width: number, option: Option): void {
+  const legend = (option as { legend?: { id?: string } }).legend;
+  if (legend?.id !== DONUT_LEGEND || width <= 0 || !window.matchMedia("(max-width: 768px)").matches) return;
+  c.setOption({ legend: { id: DONUT_LEGEND, textStyle: { width: Math.max(80, Math.floor(width / 2) - 18), overflow: "break" } } });
+}
+
 /** A donut with its legend beside it: "Completed — 58.7%". */
 export function donutOption(p: { items: Array<{ name: string; value: number; color?: string }>; selected?: string | null }): Option {
   const total = p.items.reduce((a, b) => a + b.value, 0) || 1;
@@ -138,7 +156,7 @@ export function donutOption(p: { items: Array<{ name: string; value: number; col
   return {
     animationDuration: 300,
     tooltip: { ...tooltipBase, trigger: "item", formatter: (x: unknown) => { const i = x as { name: string; value: number }; return `${i.name}<br/>${i.value.toLocaleString("en-NG")} · ${(share.get(i.name) ?? 0).toFixed(1)}%`; } },
-    legend: { orient: "vertical", left: "50%", top: "middle", icon: "rect", itemWidth: 11, itemHeight: 11, itemGap: 11, textStyle: { color: STUDIO_COLORS.ink, fontSize: 12, fontFamily: FONT }, formatter: (name: string) => `${name} — ${(share.get(name) ?? 0).toFixed(1)}%`, selectedMode: false },
+    legend: { id: DONUT_LEGEND, orient: "vertical", left: "50%", top: "middle", icon: "rect", itemWidth: 11, itemHeight: 11, itemGap: 11, textStyle: { color: STUDIO_COLORS.ink, fontSize: 12, fontFamily: FONT }, formatter: (name: string) => `${name} — ${(share.get(name) ?? 0).toFixed(1)}%`, selectedMode: false },
     series: [{
       type: "pie", radius: ["34%", "58%"], center: ["25%", "50%"], label: { show: false }, startAngle: 90,
       itemStyle: { borderColor: "#fff", borderWidth: 2 },

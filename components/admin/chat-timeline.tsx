@@ -49,7 +49,7 @@ export function ChatTimeline({ items, riderName, driverName }: { items: ChatItem
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
-      <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, justifySelf: "end" }}>
+      <label className="admin-messages-only" style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, justifySelf: "end" }}>
         <input type="checkbox" checked={messagesOnly} onChange={(e) => setMessagesOnly(e.target.checked)} />
         Messages only
       </label>

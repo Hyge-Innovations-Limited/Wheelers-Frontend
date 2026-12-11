@@ -2068,6 +2068,31 @@
   .admin-card-head { flex-wrap: wrap; row-gap: 4px; }
   .admin-card-title { flex-shrink: 0; max-width: 100%; }
 
+  /* A table wider than its card: a shade at the right edge says there is more; it goes once scrolled to the end. */
+  .admin-card .admin-table-wrap, .admin-card-body {
+    background:
+      linear-gradient(to left, var(--adm-paper) 40%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
+      linear-gradient(to left, rgba(13, 13, 13, 0.14), rgba(13, 13, 13, 0)) right center / 14px 100% no-repeat scroll;
+  }
+
+  /* 16 px stops iOS zooming the page on focus; an input never pushes past its row. */
+  .admin-input, .admin-search-input, .admin-select, .act-date input { font-size: 16px; }
+  .admin-input { min-width: 0; }
+
+  /* Every tap target at least 44 px. */
+  .admin-menu-btn { width: 44px; height: 44px; }
+  .admin-nav-link { min-height: 44px; }
+  .admin-btn-ghost, .admin-btn-primary, .admin-btn-secondary, .admin-select { min-height: 44px; }
+  a.admin-btn-ghost, a.admin-btn-primary, a.admin-btn-secondary { display: inline-flex; align-items: center; justify-content: center; }
+  .admin-range-tab, .admin-tab, .act-chip { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .admin-search-clear { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .admin-topbar-alerts { padding: 10px 14px; }
+  .admin-messages-only { min-height: 44px; }
+  .admin-messages-only input { width: 20px; height: 20px; }
+
+  /* A long chat topic wraps inside its inbox row (a 360 px phone cut it by 2 px). */
+  .admin-support-tags .admin-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
   .admin-profile-head { padding: 16px; gap: 12px; }
   .admin-profile-head > div:last-child { align-items: flex-start !important; }
   .admin-chat-line { overflow-wrap: anywhere; }

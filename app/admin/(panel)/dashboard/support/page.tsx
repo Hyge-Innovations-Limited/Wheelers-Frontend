@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Badge, Card, EmptyState, ErrorState, FilterTabs, PageHeader, RefreshButton, Spinner } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
@@ -66,6 +66,15 @@ const clock = (iso: string) =>
 const naira = (value: number | null) => (value === null ? "—" : `₦${Math.round(value).toLocaleString("en-NG")}`);
 const tripStatus = (status: string) => status.replace(/_/g, " ").toLowerCase();
 
+// A phone (768 px and under, as in admin.css): the list, or one open chat with a way back.
+const PHONE = "(max-width: 768px)";
+const subscribePhone = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const usePhone = () => useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
+
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid #EFEAE2", fontSize: 14 }}>
@@ -90,10 +99,19 @@ export default function SupportInboxPage() {
 
   const inbox = useAdminData<Inbox>(`/admin/support/conversations?status=${status}`, [status], { refreshMs: 8_000 });
   const rows = inbox.data?.items ?? [];
+  const phone = usePhone();
   // Whoever is waiting longest is opened first; a pick the list no longer has falls back to it.
-  const selected = picked && (rows.some((row) => row.id === picked) || picked === linked) ? picked : rows[0]?.id ?? null;
+  // On a phone only what was tapped opens, and stays open even if it leaves the list.
+  const selected = phone ? picked : picked && (rows.some((row) => row.id === picked) || picked === linked) ? picked : rows[0]?.id ?? null;
   const thread = useAdminData<Thread>(selected ? `/admin/support/conversations/${selected}` : null, [selected], { refreshMs: 5_000 });
   const open = thread.data && thread.data.conversation.id === selected ? thread.data : null;
+  // On a phone nothing opens on its own: the list first, then the chat someone taps.
+  const showList = !phone || picked === null;
+  const showChat = !phone || picked !== null;
+  const chatTop = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phone && picked) chatTop.current?.scrollIntoView({ block: "start" });
+  }, [phone, picked]);
 
   async function act(kind: "send" | "resolve" | "assign", content?: string) {
     if (!selected || busy) return;
@@ -144,7 +162,7 @@ export default function SupportInboxPage() {
 
       {inbox.data ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start", marginTop: 16 }}>
-          <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+          {showList ? <div style={{ flex: "1 1 280px", minWidth: 0 }}>
             <Card title={status === "open" ? "Open chats" : "Resolved chats"} right={`${rows.length} shown`}>
               {rows.length === 0 ? <EmptyState>{status === "open" ? "Nobody is waiting. New chats show here on their own." : "No resolved chats yet."}</EmptyState> : (
                 <div>
@@ -164,7 +182,7 @@ export default function SupportInboxPage() {
                         <span style={{ fontSize: 12, color: "#786F68", whiteSpace: "nowrap" }}>{when(row.lastMessageAt)}</span>
                       </span>
                       <span style={{ fontSize: 14, color: "#5C534B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.lastMessagePreview ?? "No messages"}</span>
-                      <span style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                      <span className="admin-support-tags" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         {row.onLiveTrip ? <Badge className="admin-badge red">On a live trip</Badge> : null}
                         {row.unread > 0 ? <Badge className="admin-badge orange">{row.unread} new</Badge> : null}
                         {row.topic ? <Badge>{row.topic}</Badge> : null}
@@ -175,9 +193,12 @@ export default function SupportInboxPage() {
                 </div>
               )}
             </Card>
-          </div>
+          </div> : null}
 
-          <div style={{ flex: "999 1 420px", minWidth: 0 }}>
+          {showChat ? <div ref={chatTop} style={{ flex: "999 1 420px", minWidth: 0, scrollMarginTop: 72 }}>
+            {phone ? (
+              <button type="button" className="admin-btn-ghost" onClick={() => setPicked(null)} style={{ marginBottom: 12 }}>‹ All chats</button>
+            ) : null}
             {!selected ? null : !open ? (
               thread.error ? <ErrorState error={thread.error} onRetry={thread.refresh} /> : <Spinner label="Opening the chat" />
             ) : (
@@ -237,9 +258,9 @@ export default function SupportInboxPage() {
                 {problem ? <p role="alert" style={{ margin: 0, padding: "0 16px 14px", color: "#CC3333", fontSize: 14 }}>{problem}</p> : null}
               </Card>
             )}
-          </div>
+          </div> : null}
 
-          {open ? (
+          {open && showChat ? (
             <div style={{ flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
               <Card title="Who wrote in" padded>
                 <Fact label="Name">{open.conversation.person.name}</Fact>
