@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Card, PageHeader } from "@/components/admin/ui";
+import { AppNotifications } from "@/components/admin/app-notifications";
 import { adminFetch, saveSession } from "@/lib/admin-api";
 import { SUPPORT_HOME, useAdminSession } from "@/lib/admin-session";
 
@@ -63,6 +64,7 @@ export default function AccountPage() {
       <div style={{ display: "grid", gap: 16, maxWidth: 560 }}>
         {admin?.mustChangePassword ? null : <Authenticator on={admin?.authenticator === true} onDone={() => doneNext("authenticator")} />}
         <Password withCode={admin?.authenticator === true} forced={admin?.mustChangePassword === true} onDone={() => doneNext("password")} />
+        {blocked ? null : <AppNotifications />}
       </div>
     </>
   );

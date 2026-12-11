@@ -2338,3 +2338,23 @@ a.act-name { text-decoration: underline; text-underline-offset: 3px; }
   .admin-working::after { animation: none; width: 100%; opacity: 0.35; }
   .admin-check-in { animation: none; }
 }
+
+/* ── Account → Notifications (components/admin/app-notifications.tsx) ── */
+.admin-muted-line { margin: 0; color: var(--adm-muted); font-size: 14px; }
+.admin-notify-list { list-style: none; margin: 0; padding: 0; }
+.admin-notify-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--adm-line-soft); font-size: 14px; }
+.admin-notify-list li:first-child { border-top: 0; padding-top: 0; }
+.admin-notify-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-switch {
+  position: relative; flex-shrink: 0; width: 44px; height: 26px; padding: 0;
+  border: 0; border-radius: 999px; background: #D9D1C8; cursor: pointer; transition: background 0.15s;
+}
+.admin-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s;
+}
+.admin-switch[aria-checked="true"] { background: var(--adm-green); }
+.admin-switch[aria-checked="true"]::after { transform: translateX(18px); }
+.admin-switch:disabled { opacity: 0.6; cursor: progress; }
+.admin-switch:focus-visible { outline: 2px solid var(--adm-orange); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .admin-switch, .admin-switch::after { transition: none; } }
