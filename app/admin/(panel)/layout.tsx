@@ -7,7 +7,7 @@ import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt
 import { ACCOUNT_PAGE, AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
 import { AskAccess } from "@/components/admin/ask-access";
-import { ADMIN_APP_PUSH_EVENT, adminApp, askAppForPush, registerAppPush, unregisterAppPush } from "@/lib/admin-app";
+import { ADMIN_APP_PUSH_EVENT, adminApp, adminPushKey, askAppForPush, registerAppPush, unregisterAppPush } from "@/lib/admin-app";
 import "../../../styles/admin.css";
 
 type AdminUser = Partial<AdminSessionUser> & { username: string; name: string };
@@ -338,7 +338,7 @@ export default function AdminPanelLayout({
   // Inside the Wheelers Admin app: ask for notifications once, and register the phone's token. Now,
   // and on every wheelers-app-push (the app's marker can land after this runs, and a token can come
   // later). The account must be set up first (the server refuses).
-  const adminKey = admin ? admin.id ?? admin.username : null;
+  const adminKey = adminPushKey(admin);
   useEffect(() => {
     if (!ready || !adminKey || mustFixAccount) return;
     const onApp = () => {

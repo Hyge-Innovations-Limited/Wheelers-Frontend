@@ -52,17 +52,19 @@ function InAppNotifications() {
 
   // Only the latest answer counts: the first load can still be running when the phone gets registered.
   const latest = useRef(0);
-  // A switch saving now, or flipped since a quiet reload set off: that reload must not undo it on screen.
+  // A switch saving when a quiet reload set off or when it answers, or flipped in between: that reload
+  // must not undo it on screen.
   const savingNow = useRef(false);
   const flips = useRef(0);
   const fetchKinds = useCallback((quiet: boolean) => {
     const mine = ++latest.current;
     const flipsAtStart = flips.current;
+    const savingAtStart = savingNow.current;
     adminJson<{ kinds?: Kind[]; devices?: unknown }>("/admin/me/notifications")
       .then((body) => {
         if (mine !== latest.current) return;
         const fresh: Load = { state: "ready", kinds: Array.isArray(body?.kinds) ? body.kinds : [], noDevice: noDevices(body?.devices) };
-        const switchesBusy = quiet && (savingNow.current || flips.current !== flipsAtStart);
+        const switchesBusy = quiet && (savingAtStart || savingNow.current || flips.current !== flipsAtStart);
         // Then only the "off on this phone" note is taken from it; the switches stay as they are.
         setLoad((prev) => (switchesBusy && prev.state === "ready" && fresh.state === "ready" ? { ...prev, noDevice: fresh.noDevice } : fresh));
       })

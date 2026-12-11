@@ -77,8 +77,15 @@ export function askAppForPush(): void {
 const inFlight = new Map<string, Promise<void>>();
 // Refused (404 no admin push yet, 409): not sent again on every event, only on the next load.
 const refused = new Set<string>();
-// Bumped on sign out: a register still running then saves nothing.
-let signOuts = 0;
+// Bumped on sign out and on forget: a register still running then saves nothing.
+let resets = 0;
+// True while signing out: no register starts, so none can land after the DELETE.
+let leaving = false;
+
+/** The key one admin's phone is registered under (the same in the layout and on Account). */
+export function adminPushKey(admin: { id?: string | null; username?: string | null } | null | undefined): string | null {
+  return admin ? admin.id ?? admin.username ?? null : null;
+}
 
 /**
  * Register this phone for admin notifications. Sent once per token per signed-in admin; a 404 or 409
@@ -86,22 +93,21 @@ let signOuts = 0;
  */
 export function registerAppPush(adminKey: string): Promise<void> {
   const app = adminApp();
-  if (!app?.pushToken) return Promise.resolve();
+  if (leaving || !app?.pushToken) return Promise.resolve();
   const sent = `${adminKey}:${app.pushToken}`;
   if (recalled(SENT_KEY) === sent || refused.has(sent)) return Promise.resolve();
   // The event and the first load can both ask at once: one request per admin and token.
   const running = inFlight.get(sent);
   if (running) return running;
-  const round = signOuts;
-  let request: Promise<void> | undefined = undefined;
-  request = (async () => {
+  const round = resets;
+  const request = (async () => {
     try {
       const res = await adminFetch("/admin/me/push-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expoPushToken: app.pushToken, platform: app.platform, deviceName: app.deviceName }),
       });
-      if (round !== signOuts) return;
+      if (round !== resets) return;
       if (res.ok) {
         remember(SENT_KEY, sent);
         window.dispatchEvent(new Event(ADMIN_PUSH_REGISTERED_EVENT));
@@ -112,7 +118,8 @@ export function registerAppPush(adminKey: string): Promise<void> {
     } catch {
       // Offline or the server is down: next load tries again.
     } finally {
-      if (inFlight.get(sent) === request) inFlight.delete(sent);
+      // After a reset the map was cleared, and the entry may already be a newer request's.
+      if (round === resets) inFlight.delete(sent);
     }
   })();
   inFlight.set(sent, request);
@@ -125,6 +132,7 @@ export function registerAppPush(adminKey: string): Promise<void> {
  */
 export function forgetAppPush(): void {
   if (!adminApp()) return;
+  resets += 1;
   remember(SENT_KEY, null);
   refused.clear();
   // A register sent before the change may have landed before it: a new one goes out.
@@ -133,8 +141,17 @@ export function forgetAppPush(): void {
 
 /** On sign out, before the session is cleared: this phone stops getting this admin's notifications. */
 export async function unregisterAppPush(): Promise<void> {
+  leaving = true;
+  try {
+    await leave();
+  } finally {
+    leaving = false;
+  }
+}
+
+async function leave(): Promise<void> {
   const app = adminApp();
-  signOuts += 1;
+  resets += 1;
   remember(SENT_KEY, null);
   remember(ASKED_KEY, null);
   askedHere = false;
