@@ -137,7 +137,7 @@ function InAppNotifications() {
         ok: false,
         said:
           status === 404 ? NOT_YET
-          : status === 409 ? "This phone is not registered. Close and reopen the app, then try again."
+          : status === 409 ? (adminPushInUse() ? "Not sent. Another admin still holds this phone." : "This phone is not registered. Close and reopen the app, then try again.")
           : status === 503 ? "Notifications are off on the server. Ask the owner."
           : said(error, "Could not send. Try again."),
       });
@@ -158,9 +158,9 @@ function InAppNotifications() {
       ) : (
         <>
           {inUse ? (
-            <p className="admin-notify-off">This phone still gets another admin&apos;s alerts. They must sign in here and sign out.</p>
+            <p role="status" className="admin-notify-off">Another admin&apos;s alerts still come to this phone. Ask them to sign in here, then sign out.</p>
           ) : !pushToken || load.noDevice ? (
-            <p className="admin-notify-off">Notifications are off on this phone. Turn them on in your phone&apos;s settings for Wheelers Admin.</p>
+            <p role="status" className="admin-notify-off">Notifications are off on this phone. Turn them on in your phone&apos;s settings for Wheelers Admin.</p>
           ) : null}
           {load.kinds.length === 0 ? (
             <p className="admin-muted-line">No notifications for your role.</p>
