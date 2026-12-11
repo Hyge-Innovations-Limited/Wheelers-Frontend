@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Card } from "@/components/admin/ui";
 import { AdminApiError, adminJson } from "@/lib/admin-api";
-import { ADMIN_PUSH_REGISTERED_EVENT, adminApp, subscribeAdminApp } from "@/lib/admin-app";
+import { ADMIN_PUSH_REGISTERED_EVENT, adminApp, adminPushInUse, subscribeAdminApp, subscribeAdminPushInUse } from "@/lib/admin-app";
 
 /**
  * Account → Notifications. Only inside the Wheelers Admin app: one switch per kind the server offers
@@ -36,6 +36,8 @@ function noDevices(devices: unknown): boolean {
 // The app's marker and token can arrive after the page has drawn; it fires wheelers-app-push then.
 const useInApp = () => useSyncExternalStore(subscribeAdminApp, () => adminApp() !== null, () => null);
 const usePushToken = () => useSyncExternalStore(subscribeAdminApp, () => adminApp()?.pushToken ?? null, () => null);
+// The server refused this phone (409 TOKEN_IN_USE): another admin never signed out of it.
+const usePushInUse = () => useSyncExternalStore(subscribeAdminPushInUse, adminPushInUse, () => false);
 
 // Only inside the Wheelers Admin app. On the plain web nothing is drawn and nothing is asked of the server.
 export function AppNotifications() {
@@ -44,6 +46,7 @@ export function AppNotifications() {
 
 function InAppNotifications() {
   const pushToken = usePushToken();
+  const inUse = usePushInUse();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [saving, setSaving] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -154,7 +157,9 @@ function InAppNotifications() {
         </div>
       ) : (
         <>
-          {!pushToken || load.noDevice ? (
+          {inUse ? (
+            <p className="admin-notify-off">This phone still gets another admin&apos;s alerts. They must sign in here and sign out.</p>
+          ) : !pushToken || load.noDevice ? (
             <p className="admin-notify-off">Notifications are off on this phone. Turn them on in your phone&apos;s settings for Wheelers Admin.</p>
           ) : null}
           {load.kinds.length === 0 ? (

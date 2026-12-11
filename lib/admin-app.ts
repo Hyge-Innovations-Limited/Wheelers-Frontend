@@ -1,4 +1,6 @@
-import { adminFetch, sessionExpiresAt } from "@/lib/admin-api";
+import { adminFetch, getToken, sessionExpiresAt } from "@/lib/admin-api";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "https://app.wheelersng.com";
 
 /**
  * The Wheelers Admin phone app shows this website in a WebView. Before the page loads, the app sets
@@ -25,6 +27,8 @@ declare global {
 export const ADMIN_APP_PUSH_EVENT = "wheelers-app-push";
 /** Fired on window once the server has this phone (the Notifications card loads again). */
 export const ADMIN_PUSH_REGISTERED_EVENT = "wheelers-admin-push-registered";
+/** Fired on window when the server says this phone is still another admin's (409 TOKEN_IN_USE), or no longer. */
+const IN_USE_EVENT = "wheelers-admin-push-in-use";
 const ASKED_KEY = "wheelers_admin_push_asked";
 const SENT_KEY = "wheelers_admin_push_sent";
 
@@ -79,8 +83,32 @@ const inFlight = new Map<string, Promise<void>>();
 const refused = new Set<string>();
 // Bumped on sign out and on forget: a register still running then saves nothing.
 let resets = 0;
-// True while signing out: no register starts, so none can land after the DELETE.
-let leaving = false;
+// Above 0 while signing out: no register starts, so none can land after the DELETE.
+let leaving = 0;
+// The push token the server refused because another admin still has this phone (409 TOKEN_IN_USE).
+let inUseToken: string | null = null;
+
+function setInUse(token: string | null): void {
+  if (inUseToken === token) return;
+  inUseToken = token;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(IN_USE_EVENT));
+}
+
+/** This phone still gets another admin's notifications (the server said 409 TOKEN_IN_USE). */
+export function adminPushInUse(): boolean {
+  return inUseToken !== null && inUseToken === adminApp()?.pushToken;
+}
+
+/** For useSyncExternalStore, with adminPushInUse. */
+export function subscribeAdminPushInUse(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener(IN_USE_EVENT, onChange);
+  window.addEventListener(ADMIN_APP_PUSH_EVENT, onChange);
+  return () => {
+    window.removeEventListener(IN_USE_EVENT, onChange);
+    window.removeEventListener(ADMIN_APP_PUSH_EVENT, onChange);
+  };
+}
 
 /** The key one admin's phone is registered under (the same in the layout and on Account). */
 export function adminPushKey(admin: { id?: string | null; username?: string | null } | null | undefined): string | null {
@@ -93,14 +121,15 @@ export function adminPushKey(admin: { id?: string | null; username?: string | nu
  */
 export function registerAppPush(adminKey: string): Promise<void> {
   const app = adminApp();
-  if (leaving || !app?.pushToken) return Promise.resolve();
+  if (leaving > 0 || !app?.pushToken) return Promise.resolve();
   const sent = `${adminKey}:${app.pushToken}`;
   if (recalled(SENT_KEY) === sent || refused.has(sent)) return Promise.resolve();
   // The event and the first load can both ask at once: one request per admin and token.
   const running = inFlight.get(sent);
   if (running) return running;
   const round = resets;
-  const request = (async () => {
+  let request: Promise<void> | undefined = undefined;
+  request = (async () => {
     try {
       const res = await adminFetch("/admin/me/push-device", {
         method: "POST",
@@ -110,16 +139,21 @@ export function registerAppPush(adminKey: string): Promise<void> {
       if (round !== resets) return;
       if (res.ok) {
         remember(SENT_KEY, sent);
+        setInUse(null);
         window.dispatchEvent(new Event(ADMIN_PUSH_REGISTERED_EVENT));
       } else if (res.status === 404 || res.status === 409) {
         // No such route yet, or the server will not take this token. A 503 (the proxy) is tried again.
         refused.add(sent);
+        if (res.status === 409) {
+          const body: unknown = await res.json().catch(() => null);
+          if (round === resets && (body as { code?: unknown } | null)?.code === "TOKEN_IN_USE") setInUse(app.pushToken);
+        }
       }
     } catch {
       // Offline or the server is down: next load tries again.
     } finally {
       // After a reset the map was cleared, and the entry may already be a newer request's.
-      if (round === resets) inFlight.delete(sent);
+      if (inFlight.get(sent) === request) inFlight.delete(sent);
     }
   })();
   inFlight.set(sent, request);
@@ -135,18 +169,27 @@ export function forgetAppPush(): void {
   resets += 1;
   remember(SENT_KEY, null);
   refused.clear();
+  setInUse(null);
   // A register sent before the change may have landed before it: a new one goes out.
   inFlight.clear();
 }
 
 /** On sign out, before the session is cleared: this phone stops getting this admin's notifications. */
 export async function unregisterAppPush(): Promise<void> {
-  leaving = true;
+  leaving += 1;
   try {
     await leave();
   } finally {
-    leaving = false;
+    leaving -= 1;
   }
+}
+
+// Sign out takes at most about 4 s: up to 1.5 s for a register still running, then 2.5 s for the DELETE.
+const WAIT_MS = 1500;
+const DELETE_MS = 2500;
+
+function deleteInit(token: string, signal?: AbortSignal): RequestInit {
+  return { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expoPushToken: token }), signal };
 }
 
 async function leave(): Promise<void> {
@@ -156,31 +199,41 @@ async function leave(): Promise<void> {
   remember(ASKED_KEY, null);
   askedHere = false;
   refused.clear();
+  setInUse(null);
   if (!app?.pushToken) return;
   // A session already over would only get a 401 (and the "session ended" page), so nothing is sent.
   // The server does not drop the device when a session ends: this phone keeps getting this admin's
   // notifications until the device is removed on the server.
   const expiresAt = sessionExpiresAt();
   if (expiresAt !== null && Date.now() >= expiresAt) return;
-  // One 4 s budget for both steps below.
+  // Kept here: the session is cleared once sign out returns, before a late register may answer.
+  const pushToken = app.pushToken;
+  const auth = getToken();
+  // A register still running would land after the DELETE and give this phone back to the admin
+  // who is signing out: it gets a short wait first.
+  const running = [...inFlight.values()];
+  inFlight.clear();
+  const settled = Promise.allSettled(running).then(() => true);
+  let waitTimer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<boolean>((resolve) => { waitTimer = setTimeout(() => resolve(false), WAIT_MS); });
+  const finished = running.length === 0 || (await Promise.race([settled, timeUp]));
+  clearTimeout(waitTimer);
+  // The DELETE goes out either way, with its own time limit.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
+  const deleteTimer = setTimeout(() => controller.abort(), DELETE_MS);
   try {
-    // A register still running would land after the DELETE and give this phone back to the admin
-    // who is signing out, so it finishes first.
-    const timeUp = new Promise<void>((resolve) => controller.signal.addEventListener("abort", () => resolve(), { once: true }));
-    await Promise.race([Promise.allSettled([...inFlight.values()]), timeUp]);
-    inFlight.clear();
-    await adminFetch("/admin/me/push-device", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ expoPushToken: app.pushToken }),
-      signal: controller.signal,
-    });
+    await adminFetch("/admin/me/push-device", deleteInit(pushToken, controller.signal));
   } catch {
     // Sign out goes ahead anyway.
   } finally {
-    clearTimeout(timer);
+    clearTimeout(deleteTimer);
+  }
+  // Still running: once it answers, the DELETE goes out once more, with the old login.
+  if (!finished && auth) {
+    void settled.then(() => {
+      const init = deleteInit(pushToken);
+      return fetch(`${API_BASE}/admin/me/push-device`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${auth}` } });
+    }).catch(() => undefined);
   }
 }
 
