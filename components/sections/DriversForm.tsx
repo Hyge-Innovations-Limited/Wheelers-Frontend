@@ -1377,7 +1377,7 @@ export default function DriversPage() {
         <ul>
           <li><strong>Trip requests</strong> Riders near you, with the price before you accept.</li>
           <li><strong>Navigation</strong> Directions to every pickup and drop-off.</li>
-          <li><strong>Background GPS</strong> Riders follow you live, even with the app closed.</li>
+          <li><strong>Background GPS</strong> Riders follow you live, even when the screen is off or you switch apps.</li>
           <li><strong>Trip log and earnings</strong> Every trip, its times and what you made.</li>
         </ul>
       </section>

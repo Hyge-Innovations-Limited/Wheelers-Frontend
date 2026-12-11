@@ -11,6 +11,8 @@ export interface PublicStatus {
   overall: PartStatus | "unknown";
   parts: Array<{ key: string; name: string; status: PartStatus | "unknown"; uptimePct: number | null; days: Array<{ day: string; status: DayStatus }> }>;
   incidents: Array<{ parts: string[]; status: PartStatus; from: number; to: number | null; minutes: number }>;
+  /** Set here: the reading is over 10 minutes old (never shown as the news). */
+  stale?: boolean;
 }
 
 /** GET /status on the Wheelers API; null when it cannot be reached (the page says so). */
@@ -19,7 +21,8 @@ export async function readStatus(): Promise<PublicStatus | null> {
     const res = await fetch(`${API_BASE}/status`, { next: { revalidate: STATUS_REVALIDATE }, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     const body = (await res.json()) as PublicStatus;
-    return Array.isArray(body?.parts) && Array.isArray(body?.incidents) ? body : null;
+    if (!Array.isArray(body?.parts) || !Array.isArray(body?.incidents)) return null;
+    return { ...body, stale: Date.now() - body.generatedAt > 10 * 60_000 };
   } catch {
     return null;
   }

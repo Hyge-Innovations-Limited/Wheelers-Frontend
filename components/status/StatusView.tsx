@@ -8,7 +8,7 @@ import LandingNav from "@/components/landing/LandingNav";
 import { Stagger, StaggerItem, Stamp } from "@/components/landing/motion";
 import type { DayStatus, PartStatus, PublicStatus } from "@/lib/status";
 
-const WORD: Record<PartStatus | "unknown", string> = { up: "Working", degraded: "Slow", down: "Down", unknown: "Checking" };
+const WORD: Record<PartStatus | "unknown", string> = { up: "Working", degraded: "Slow", down: "Down", unknown: "Unknown" };
 const HEADLINE: Record<PublicStatus["overall"], string> = {
   up: "Everything is working",
   degraded: "Some parts are slow",
@@ -22,6 +22,7 @@ const lagosDate = (at: number) => new Date(at).toLocaleDateString("en-GB", { tim
 const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 function howLong(minutes: number): string {
+  if (minutes < 1) return "Under 1 min";
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -36,7 +37,9 @@ export default function StatusView({ status }: { status: PublicStatus | null }) 
     return () => clearInterval(timer);
   }, [router]);
 
-  const overall = status ? status.overall : "unknown";
+  // A reading over 10 minutes old (a cached page, a slow phone) is never shown as the news.
+  const stale = status?.stale === true;
+  const overall = status && !stale ? status.overall : "unknown";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -47,8 +50,8 @@ export default function StatusView({ status }: { status: PublicStatus | null }) 
             <h1>Wheelers <span className="wh-serif">status</span></h1>
             <Stamp onLoad className={`ws-overall ws-overall--${overall}`}>
               <span className="ws-dot" aria-hidden="true" />
-              <strong role="status">{status ? HEADLINE[overall] : "We can't reach Wheelers right now"}</strong>
-              <small>{status ? `Updated ${lagosTime(status.generatedAt)}` : "Try again in a minute."}</small>
+              <strong role="status">{!status ? "We can't check Wheelers right now" : stale ? `Last check was at ${lagosTime(status.generatedAt)}` : HEADLINE[overall]}</strong>
+              <small>{status && !stale ? `Updated ${lagosTime(status.generatedAt)}, Lagos time` : "Try again in a minute."}</small>
             </Stamp>
           </div>
 
@@ -71,7 +74,7 @@ export default function StatusView({ status }: { status: PublicStatus | null }) 
                     </div>
                     <div className="ws-part-foot">
                       <span><span className="ws-90">90 days ago</span><span className="ws-30">30 days ago</span></span>
-                      <span>{part.uptimePct === null ? "No data yet" : `${part.uptimePct}% up`}</span>
+                      <span>{part.uptimePct === null ? "No data yet" : `${part.uptimePct}% up, 90 days`}</span>
                       <span>Today</span>
                     </div>
                   </StaggerItem>
@@ -79,7 +82,7 @@ export default function StatusView({ status }: { status: PublicStatus | null }) 
               </Stagger>
 
               <section className="wh-container ws-incidents">
-                <h2>Past incidents</h2>
+                <h2>Incidents, last 90 days</h2>
                 {status.incidents.length === 0 ? (
                   <p className="ws-none">No incidents in the last 90 days.</p>
                 ) : (

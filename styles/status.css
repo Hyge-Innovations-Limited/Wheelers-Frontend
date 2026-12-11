@@ -94,7 +94,7 @@
 .ws-bar--down { background: var(--ws-down); }
 @keyframes ws-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
-.ws-part-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--wh-muted-2); }
+.ws-part-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13px; color: var(--wh-muted-2); }
 .ws-30 { display: none; }
 
 .ws-incidents { padding-top: 48px; display: flex; flex-direction: column; gap: 16px; }
@@ -125,6 +125,7 @@
   .ws-30 { display: inline; }
   .ws-part { padding: 16px 16px 12px; }
   .ws-incident-top { flex-wrap: wrap; }
+  .ws-part-top { flex-wrap: wrap; }
   .ws-part-top strong { font-size: 16px; min-width: 0; }
 }
 
