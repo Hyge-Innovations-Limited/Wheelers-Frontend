@@ -1370,6 +1370,17 @@ export default function DriversPage() {
           </div>
         </form>
       </section>
+
+      {/* The Wheelers Driver app (Juwon's SEO words, only what the app does, 11 Dec 2026). */}
+      <section className="section-inner driver-app-words">
+        <div className="section-eyebrow">The Wheelers Driver app</div>
+        <ul>
+          <li><strong>Trip requests</strong> Riders near you, with the price before you accept.</li>
+          <li><strong>Navigation</strong> Directions to every pickup and drop-off.</li>
+          <li><strong>Background GPS</strong> Riders follow you live, even with the app closed.</li>
+          <li><strong>Trip log and earnings</strong> Every trip, its times and what you made.</li>
+        </ul>
+      </section>
     </main>
   );
 }

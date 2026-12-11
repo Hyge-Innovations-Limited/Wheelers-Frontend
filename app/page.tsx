@@ -14,7 +14,7 @@ const poppins = Poppins({
 
 const title = "Ride from WhatsApp. Drive from the app.";
 const description =
-  "Wheelers is Lagos ride-hailing with no rider app: book on WhatsApp, get a fixed fare before you commit, and get matched to a KYC-verified driver on the Wheelers Driver app for iOS and Android.";
+  "Wheelers is Lagos ride-hailing with no rider app: book on WhatsApp, get a fixed fare before you commit, and get matched to a KYC-verified driver on the Wheelers Driver app for iOS and Android, and follow them live on the map from pickup to drop-off.";
 
 export const metadata: Metadata = {
   title,

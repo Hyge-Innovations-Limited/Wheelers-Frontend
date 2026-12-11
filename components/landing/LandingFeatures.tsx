@@ -11,6 +11,16 @@ const FEATURES = [
   { n: "06", title: "Paid on Stellar", body: "Top up in naira or XLM. Payments settle on the Stellar network in seconds, for almost nothing, on a record nobody can quietly change.", stellar: true },
 ]
 
+// On every trip (Juwon's SEO words, only what Wheelers does, 11 Dec 2026): short, on the page, where search reads them.
+const ON_EVERY_TRIP = [
+  { title: "Real-time GPS tracking", body: "Follow your driver on the map, from pickup to drop-off." },
+  { title: "Pickup and drop-off", body: "Pin the exact spot. Your driver gets directions to it." },
+  { title: "Trip log", body: "Every trip kept with its times, places and fare." },
+  { title: "Notifications", body: "Told when your driver is on the way, outside, and when you arrive." },
+  { title: "Ready-made messages", body: "“I am outside”, “Please call me”: one tap to your driver." },
+  { title: "Driver app", body: "Requests, navigation, background GPS and earnings in one app." },
+];
+
 export default function LandingFeatures() {
   return (
     <section id="features" className="wh-section" style={{ background: "#FFF8EC" }}>
@@ -43,6 +53,18 @@ export default function LandingFeatures() {
             </StaggerItem>
           ))}
         </Stagger>
+
+        <div className="wh-trip">
+          <span className="wh-eyebrow">On every trip</span>
+          <Stagger className="wh-trip-list" gap={0.05}>
+            {ON_EVERY_TRIP.map((item) => (
+              <StaggerItem key={item.title} className="wh-trip-item">
+                <strong>{item.title}</strong>
+                <span>{item.body}</span>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
       </div>
     </section>
   );
