@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BarChart, CHART_COLORS } from "@/components/admin/charts";
 import { useAdminData, useDebounced } from "@/components/admin/use-admin-data";
+import { adminFetch } from "@/lib/admin-api";
 import { displayName, formatDate, formatDateTime, formatNaira, formatNumber, formatPercent } from "@/lib/admin-format";
 import {
   Card,
@@ -27,7 +28,14 @@ type Person = { id: string; name: string | null; phone: string | null };
 type Referrals = {
   from: string;
   to: string;
-  rules: { rideRewardNgn: number; noRideRewardNgn: number; rideWithinDays: number; cashbackUnusedDays: number };
+  rules: { rewardNgn: number; rideCreditDays: number; driverMonthlyLimit: number };
+  /** Referral rewards (14 Dec 2026); absent on older servers. */
+  rewards?: {
+    byKind: Array<{ kind: RewardKind; paid: number; reversed: number; paidNgn: number }>;
+    spentNgn: { cash: number; feeCredit: number; rideCredit: number };
+    driversAtLimit: Array<{ userId: string; name: string | null; paid: number; over: number }>;
+    sameBankAccount: Array<{ referralId: string; kind: RewardKind; amountNgn: number; at: string; referrer: { id: string; name: string | null }; referred: { id: string; name: string | null } }>;
+  };
   summary: {
     referred: number; referrers: number; rode: number; noRide: number; waiting: number; closed: number;
     rodeRate: number | null; avgDaysToFirstRide: number | null; codes: number; codesInPeriod: number; referrersEver: number;
@@ -48,8 +56,18 @@ type Referrals = {
       firstRide: { id: string; tripNumber: number; completedAt: string | null; fareNgn: number | null } | null;
       friendTrips: number;
       cashback: { amountNgn: number; status: string } | null;
+      reward?: { kind: RewardKind; amountNgn: number; status: "PAID" | "REVERSED" | string; month: string } | null;
     }>;
   };
+};
+
+type RewardKind = "RIDE_CREDIT" | "DRIVER_CASH" | "FEE_CREDIT" | "OVER_LIMIT" | "NONE";
+const REWARD_WORDS: Record<string, string> = {
+  RIDE_CREDIT: "Ride credit",
+  DRIVER_CASH: "Cash",
+  FEE_CREDIT: "Fee credit",
+  OVER_LIMIT: "Over the limit",
+  NONE: "Nothing (rider invited a driver)",
 };
 
 const STATUS_WORDS: Record<Status, { label: string; badge: string }> = {
@@ -123,8 +141,8 @@ export default function ReferralsPage() {
     <>
       <PageHeader
         title="Referrals"
-        subtitle={rules
-          ? `A friend who rides within ${rules.rideWithinDays} days earns the person who brought them ${formatNaira(rules.rideRewardNgn)} cashback; ${formatNaira(rules.noRideRewardNgn)} if they don't. Cashback unused for ${rules.cashbackUnusedDays} days is frozen until the next friend joins.`
+        subtitle={rules && rules.rewardNgn
+          ? `${formatNaira(rules.rewardNgn)} once a friend's first ride ends: ride credit for a rider (ends after ${rules.rideCreditDays} days), cash for a driver a driver brought, fee credit for a rider a driver brought. Drivers: ${rules.driverMonthlyLimit} a month.`
           : "Who brought whom, and what it earned them"}
         actions={<RefreshButton busy={loading || codes.loading} onClick={() => { refresh(); codes.refresh(); }} />}
       />
@@ -148,10 +166,10 @@ export default function ReferralsPage() {
           <StatGrid>
             <StatCard label="Friends referred" value={formatNumber(s.referred)} hint={`by ${formatNumber(s.referrers)} ${s.referrers === 1 ? "person" : "people"} · ${formatNumber(s.codesInPeriod)} new codes`} />
             <StatCard
-              label={`Rode within ${data.rules.rideWithinDays} days`}
+              label="Rode"
               value={formatNumber(s.rode)}
               tone="green"
-              hint={s.rodeRate === null ? "None whose time is up yet" : `${formatPercent(s.rodeRate)} of friends whose ${data.rules.rideWithinDays} days are up`}
+              hint={s.rodeRate === null ? "Nobody has ridden yet" : `${formatPercent(s.rodeRate)} of friends`}
             />
             <StatCard label="Still waiting" value={formatNumber(s.waiting)} tone="orange" hint={`${formatNumber(s.noRide)} didn't ride in time`} />
             <StatCard label="Days to the first ride" value={s.avgDaysToFirstRide === null ? "—" : s.avgDaysToFirstRide.toFixed(1)} hint="on average, after using the code" />
@@ -163,6 +181,8 @@ export default function ReferralsPage() {
             <StatCard label="Waiting to be spent" value={formatNaira(c.availableNgn)} tone="green" hint={`${formatNumber(c.peopleWithCashback)} ${c.peopleWithCashback === 1 ? "person has" : "people have"} some, today`} />
             <StatCard label="Frozen" value={formatNaira(c.frozenNgn)} hint="unused; a new friend unfreezes it" />
           </StatGrid>
+
+          {data.rewards ? <RewardsBlock rewards={data.rewards} /> : null}
 
           <Card title="Each day" padded>
             <BarChart
@@ -305,6 +325,7 @@ export default function ReferralsPage() {
                         <th>First ride</th>
                         <th className="num">Trips</th>
                         <th>Cashback</th>
+                        <th>Reward</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -320,7 +341,6 @@ export default function ReferralsPage() {
                             <td><Who person={r.referred} /></td>
                             <td>
                               <span className={words.badge}>{words.label}</span>
-                              {r.status === "PENDING" ? <span className="admin-sub">until {formatDate(r.expiresAt)}</span> : null}
                             </td>
                             <td>
                               {r.firstRide ? (
@@ -339,6 +359,7 @@ export default function ReferralsPage() {
                                 </>
                               ) : "—"}
                             </td>
+                            <td><RewardCell referralId={r.id} reward={r.reward ?? null} onTaken={refresh} /></td>
                           </tr>
                         );
                       })}
@@ -351,6 +372,101 @@ export default function ReferralsPage() {
           </Card>
         </>
       ) : null}
+    </>
+  );
+}
+
+/** What referrals gave and cost in the period, drivers at the monthly limit, and pairs to look at. */
+function RewardsBlock({ rewards }: { rewards: NonNullable<Referrals["rewards"]> }) {
+  const kind = (k: RewardKind) => rewards.byKind.find((row) => row.kind === k);
+  const spent = rewards.spentNgn.cash + rewards.spentNgn.feeCredit + rewards.spentNgn.rideCredit;
+  return (
+    <>
+      <StatGrid>
+        <StatCard label="Ride credit given" value={formatNumber(kind("RIDE_CREDIT")?.paid ?? 0)} hint={formatNaira(kind("RIDE_CREDIT")?.paidNgn ?? 0)} />
+        <StatCard label="Driver cash given" value={formatNumber(kind("DRIVER_CASH")?.paid ?? 0)} hint={formatNaira(kind("DRIVER_CASH")?.paidNgn ?? 0)} />
+        <StatCard label="Fee credit given" value={formatNumber(kind("FEE_CREDIT")?.paid ?? 0)} hint={formatNaira(kind("FEE_CREDIT")?.paidNgn ?? 0)} />
+        <StatCard
+          label="Referrals cost"
+          value={formatNaira(spent)}
+          tone="orange"
+          hint={`cash ${formatNaira(rewards.spentNgn.cash)} · fee credit used ${formatNaira(rewards.spentNgn.feeCredit)} · ride credit used ${formatNaira(rewards.spentNgn.rideCredit)}`}
+        />
+      </StatGrid>
+      {rewards.driversAtLimit.length > 0 ? (
+        <Card title="Drivers at the monthly limit" padded>
+          <TableWrap>
+            <table className="admin-table">
+              <thead><tr><th>Driver</th><th className="num">Paid this month</th><th className="num">Over the limit</th></tr></thead>
+              <tbody>
+                {rewards.driversAtLimit.map((d) => (
+                  <tr key={d.userId}>
+                    <td><Who person={{ id: d.userId, name: d.name, phone: null }} /></td>
+                    <td className="num">{formatNumber(d.paid)}</td>
+                    <td className="num">{formatNumber(d.over)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
+      ) : null}
+      {rewards.sameBankAccount.length > 0 ? (
+        <Card title="To look at: same bank account" padded>
+          <TableWrap>
+            <table className="admin-table">
+              <thead><tr><th>Brought by</th><th>Friend</th><th>Reward</th><th>When</th></tr></thead>
+              <tbody>
+                {rewards.sameBankAccount.map((x) => (
+                  <tr key={x.referralId}>
+                    <td><Who person={{ id: x.referrer.id, name: x.referrer.name, phone: null }} /></td>
+                    <td><Who person={{ id: x.referred.id, name: x.referred.name, phone: null }} /></td>
+                    <td>{REWARD_WORDS[x.kind] ?? x.kind} · {formatNaira(x.amountNgn)}</td>
+                    <td>{formatDate(x.at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/** A referral's reward, and Take back (owners; the server refuses anyone else). */
+function RewardCell({ referralId, reward, onTaken }: { referralId: string; reward: { kind: RewardKind; amountNgn: number; status: string } | null; onTaken: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!reward) return <>—</>;
+  const words = REWARD_WORDS[reward.kind] ?? reward.kind;
+  const takeBack = async () => {
+    const reason = window.prompt("Why take this reward back? (cheating, a fake ride…)");
+    if (!reason || reason.trim().length < 3) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await adminFetch(`/admin/referrals/${referralId}/take-back`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.trim() }),
+      });
+      if (res.ok) onTaken();
+      else setError(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Could not take it back.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {reward.amountNgn > 0 ? `${words} · ${formatNaira(reward.amountNgn)}` : words}
+      {reward.status === "REVERSED" ? <span className="admin-sub">taken back</span> : null}
+      {reward.status === "PAID" && reward.amountNgn > 0 ? (
+        <button type="button" className="admin-btn-ghost" disabled={busy} onClick={() => void takeBack()} style={{ marginTop: 4 }}>
+          {busy ? "Taking back…" : "Take back"}
+        </button>
+      ) : null}
+      {error ? <span className="admin-sub" style={{ color: "#B42318" }}>{error}</span> : null}
     </>
   );
 }

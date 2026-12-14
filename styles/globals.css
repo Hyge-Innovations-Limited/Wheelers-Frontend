@@ -4663,3 +4663,25 @@ hero-phone-intro {
 .driver-app-words li { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(106, 80, 64, .2); font-size: 14px; line-height: 1.5; color: #6a5040; }
 .driver-app-words li strong { font-size: 15px; color: #2a1a10; }
 @media (max-width: 640px) { .driver-app-words ul { grid-template-columns: minmax(0, 1fr); } }
+
+/* Referral terms pages (/referrals/riders, /referrals/drivers): one column, seven numbered lines. */
+.privacy-content.referral-terms {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+
+.referral-terms-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 22px;
+  color: #4f3b31;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.referral-terms-list li::marker {
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--bk);
+}

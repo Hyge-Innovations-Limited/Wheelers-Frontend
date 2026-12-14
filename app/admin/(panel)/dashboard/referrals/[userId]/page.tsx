@@ -9,8 +9,16 @@ import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, SectionLabel, 
 type Person = { id: string; name: string | null; phone: string | null };
 type Status = "PENDING" | "QUALIFIED_RIDE" | "EXPIRED_NO_RIDE" | "CLOSED";
 
+const REWARD_WORDS: Record<string, string> = {
+  RIDE_CREDIT: "Ride credit",
+  DRIVER_CASH: "Cash",
+  FEE_CREDIT: "Fee credit",
+  OVER_LIMIT: "Over the limit",
+  NONE: "Nothing",
+};
+
 type PersonReferrals = {
-  rules: { rideRewardNgn: number; noRideRewardNgn: number; rideWithinDays: number; cashbackUnusedDays: number };
+  rules: { rewardNgn: number; rideCreditDays: number; driverMonthlyLimit: number };
   user: Person & { username: string | null; role: string; joinedAt: string };
   code: { code: string; active: boolean; createdAt: string } | null;
   broughtBy: { code: string; status: Status; appliedAt: string; referrer: Person } | null;
@@ -24,6 +32,7 @@ type PersonReferrals = {
     firstRide: { id: string; tripNumber: number; completedAt: string | null; fareNgn: number | null } | null;
     friendTrips: number; friendLastTripAt: string | null;
     cashback: { amountNgn: number; status: string } | null;
+    reward?: { kind: string; amountNgn: number; status: string; month: string } | null;
   }>;
   cashback: Array<{
     id: string; type: "RIDE_QUALIFIED" | "NO_RIDE_EXPIRED"; amountNgn: number; remainingNgn: number; status: string;
@@ -61,7 +70,6 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
   if (!data) return null;
 
   const s = data.summary;
-  const settled = s.rode + s.noRide;
 
   return (
     <>
@@ -100,10 +108,10 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
       <StatGrid>
         <StatCard label="Friends brought" value={formatNumber(s.referred)} hint={s.waiting ? `${formatNumber(s.waiting)} still have time to ride` : "all time"} />
         <StatCard
-          label={`Rode within ${data.rules.rideWithinDays} days`}
+          label="Rode"
           value={formatNumber(s.rode)}
           tone="green"
-          hint={settled ? `${formatPercent(s.rode / settled)} of friends whose time is up · ${formatNumber(s.noRide)} didn't` : "None whose time is up yet"}
+          hint={s.referred ? `${formatPercent(s.rode / s.referred)} of friends` : "Nobody yet"}
         />
         <StatCard label="Friends' trips" value={formatNumber(s.friendTrips)} hint={`${formatNumber(s.friendsStillRiding)} rode in the last 30 days`} />
         <StatCard label="Cashback given" value={formatNaira(s.earnedNgn)} hint={`${formatNaira(s.spentNgn)} spent · ${formatNaira(s.availableNgn)} to spend · ${formatNaira(s.frozenNgn)} frozen`} />
@@ -125,6 +133,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
                   <th className="num">Trips</th>
                   <th>Last trip</th>
                   <th>Cashback</th>
+                  <th>Reward</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,7 +149,6 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
                       <td>{formatDateTime(f.appliedAt)}</td>
                       <td>
                         <span className={words.badge}>{words.label}</span>
-                        {f.status === "PENDING" ? <span className="admin-sub">until {formatDate(f.expiresAt)}</span> : null}
                       </td>
                       <td>
                         {f.firstRide ? (
@@ -157,6 +165,14 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
                           <>
                             {formatNaira(f.cashback.amountNgn)}
                             <span className="admin-sub">{cb?.label.toLowerCase() ?? f.cashback.status.toLowerCase()}</span>
+                          </>
+                        ) : "—"}
+                      </td>
+                      <td>
+                        {f.reward ? (
+                          <>
+                            {f.reward.amountNgn > 0 ? `${REWARD_WORDS[f.reward.kind] ?? f.reward.kind} · ${formatNaira(f.reward.amountNgn)}` : (REWARD_WORDS[f.reward.kind] ?? f.reward.kind)}
+                            {f.reward.status === "REVERSED" ? <span className="admin-sub">taken back</span> : null}
                           </>
                         ) : "—"}
                       </td>
@@ -245,8 +261,8 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
       </div>
 
       <p className="admin-note">
-        A friend who rides within {data.rules.rideWithinDays} days earns them {formatNaira(data.rules.rideRewardNgn)} cashback; {formatNaira(data.rules.noRideRewardNgn)} if not.
-        Cashback not spent in {data.rules.cashbackUnusedDays} days is frozen until their next friend joins.
+        {formatNaira(data.rules.rewardNgn)} once a friend&apos;s first ride ends: ride credit for a rider (ends after {data.rules.rideCreditDays} days),
+        cash for a driver a driver brought, fee credit for a rider a driver brought. Drivers: {data.rules.driverMonthlyLimit} a month.
       </p>
     </>
   );
