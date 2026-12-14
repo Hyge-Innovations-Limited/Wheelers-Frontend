@@ -54,8 +54,9 @@ const SELFIE_CHECK: Record<string, { text: string; color: string; bg: string }> 
   none: { text: "Taken on an older app, before the face check. Look closely.", color: "#786F68", bg: "#F3EEE6" },
 };
 
+// No NIN (Timi, 14 Dec 2026): drivers are not asked for it, so it is not reviewed or sent back.
+// An older driver's NIN picture still shows under Documents.
 const REVIEW_FIELDS = [
-  { key: "nin", label: "NIN Card", imageKey: "ninImageUrl" },
   { key: "licence", label: "Driver's Licence", imageKey: "licenceImageUrl" },
   { key: "selfie", label: "Selfie", imageKey: "selfieUrl" },
   { key: "vehicle", label: "Vehicle Details", imageKey: null },
@@ -97,15 +98,24 @@ function DocumentView({ url, label, isPdf }: { url: string; label: string; isPdf
   );
 }
 
+/** Sign-ups from 14 Dec 2026 send front, back and (optional) side, in that order; older ones sent 7 to 10, numbered. */
+const CAR_PHOTO_NAMES = ["Front", "Back", "Side"];
+function vehiclePhotoName(i: number, count: number): string {
+  return count <= CAR_PHOTO_NAMES.length ? CAR_PHOTO_NAMES[i] : `Vehicle photo ${i + 1}`;
+}
+
 function VehiclePhotoGrid({ urls }: { urls: string[] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8, marginTop: 12 }}>
       {urls.map((url, i) => (
         <div key={i} style={{ border: "2px solid #E8DDD3", borderRadius: 8, overflow: "hidden" }}>
-          <DocPeek url={url} label={`Vehicle photo ${i + 1}`}>
+          {urls.length <= CAR_PHOTO_NAMES.length ? (
+            <p style={{ margin: 0, padding: "6px 8px", fontSize: 13, fontWeight: 700, color: "#0D0D0D", background: "#F5F2ED" }}>{vehiclePhotoName(i, urls.length)}</p>
+          ) : null}
+          <DocPeek url={url} label={vehiclePhotoName(i, urls.length)}>
             <img
               src={url}
-              alt={`Vehicle photo ${i + 1}`}
+              alt={vehiclePhotoName(i, urls.length)}
               style={{ width: "100%", height: 120, objectFit: "cover", display: "block", cursor: "zoom-in" }}
               onClick={() => window.open(url, "_blank")}
             />
