@@ -154,6 +154,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/stellar", label: "Stellar", icon: "stellar", needs: "stellar" },
   { href: "/admin/dashboard/group-rides", label: "Group rides", icon: "group" },
   { href: "/admin/dashboard/drivers", label: "Drivers", icon: "drivers" },
+  { href: "/admin/dashboard/crypto-kyc", label: "Crypto checks", icon: "team", needs: "crypto-kyc" },
   { href: "/admin/dashboard/feed", label: "Feed", icon: "activity", needs: "feed" },
   { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts", needs: "alerts" },
@@ -168,7 +169,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
 // Feed, Stellar, Usage and Health, Activity, Alerts and the Studio are not shown at all to an
 // admin without them; Trip recordings and Users stay in the menu and ask for access on the page
 // (Timi, 10 Dec 2026).
-const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio"];
+const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio", "crypto-kyc"];
 
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [

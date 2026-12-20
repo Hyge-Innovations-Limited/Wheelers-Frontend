@@ -42,7 +42,7 @@ export interface AccessAsk { area: AdminSwitch; userId: string | null; askedAt: 
  * The server refuses a switched-off area whatever the page does; the menu,
  * links and buttons only follow it.
  */
-export type AdminSwitch = "users" | "user-details" | "user-actions" | "trip-recordings" | "feed" | "stellar" | "usage-health" | "activity" | "alerts" | "studio" | "downloads";
+export type AdminSwitch = "users" | "user-details" | "user-actions" | "trip-recordings" | "feed" | "stellar" | "usage-health" | "activity" | "alerts" | "studio" | "downloads" | "crypto-kyc";
 export type AdminAccess = Record<AdminSwitch, boolean>;
 
 export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
@@ -57,12 +57,13 @@ export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
   { key: "alerts", label: "Alerts" },
   { key: "studio", label: "Studio" },
   { key: "downloads", label: "Excel + Power BI downloads" },
+  { key: "crypto-kyc", label: "Crypto checks" },
 ];
 
 // What each role had before switches: the server's defaults (api-gateway admin/access.ts).
 const ROLE_DEFAULTS: Record<"STAFF" | "SUPPORT", AdminAccess> = {
-  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true, "usage-health": true, activity: true, alerts: true, studio: false, downloads: false },
-  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false, "usage-health": false, activity: true, alerts: false, studio: false, downloads: false },
+  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true, "usage-health": true, activity: true, alerts: true, studio: false, downloads: false, "crypto-kyc": false },
+  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false, "usage-health": false, activity: true, alerts: false, studio: false, downloads: false, "crypto-kyc": false },
 };
 
 /** May this admin use that area? Owners always. */
@@ -96,6 +97,7 @@ export function switchForPage(pathname: string): AdminSwitch | null {
   if (under("/admin/dashboard/activity")) return "activity";
   if (under("/admin/dashboard/alerts")) return "alerts";
   if (under("/admin/dashboard/studio")) return "studio";
+  if (under("/admin/dashboard/crypto-kyc")) return "crypto-kyc";
   return null;
 }
 
