@@ -30,6 +30,16 @@ import {
 } from "@/components/admin/ui";
 
 type Role = "all" | "rider" | "driver";
+/** Drivers by their documents (Timi, 20 Dec 2026): Driver.kycStatus APPROVED, SUBMITTED, REJECTED, PENDING. */
+type Papers = "all" | "verified" | "waiting" | "sent_back" | "none";
+const PAPERS = ["verified", "waiting", "sent_back", "none"] as const;
+const PAPERS_LABEL: Record<(typeof PAPERS)[number], string> = {
+  verified: "Verified",
+  waiting: "Not verified",
+  sent_back: "Sent back",
+  none: "No documents",
+};
+type UsersPage = PagedResponse<AdminUserRow> & { papers?: Record<(typeof PAPERS)[number], number> };
 type Sort = "recent" | "rides" | "spend" | "name";
 
 const SORTS: Array<{ value: Sort; label: string }> = [
@@ -55,11 +65,17 @@ function UsersDirectory() {
   const [device, setDevice] = useState<"" | "android" | "ios" | "computer">((params.get("device") as "android" | "ios" | "computer" | null) ?? "");
   const [offset, setOffset] = useState(0);
   const query = useDebounced(search);
+  const [papers, setPapers] = useState<Papers>(() => {
+    const raw = params.get("papers");
+    return PAPERS.find((p) => p === raw) ?? "all";
+  });
+  // The documents tabs are for drivers only.
+  const papersOn = role === "driver" ? papers : "all";
 
   // Searching or refiltering should start from page one, not page seven.
   useEffect(() => {
     setOffset(0);
-  }, [query, role, sort, device]);
+  }, [query, role, sort, device, papersOn]);
 
   // Keep the URL shareable so an operator can send a filtered view to someone.
   useEffect(() => {
@@ -68,12 +84,22 @@ function UsersDirectory() {
       sort: sort === "recent" ? undefined : sort,
       q: query || undefined,
       device: device || undefined,
+      papers: papersOn === "all" ? undefined : papersOn,
     });
     router.replace(`/admin/dashboard/users${qs}`, { scroll: false });
-  }, [role, sort, query, device, router]);
+  }, [role, sort, query, device, papersOn, router]);
 
-  const path = `/admin/users${buildQuery({ role, sort, q: query, device: device || undefined, limit: PAGE_SIZE, offset })}`;
-  const { data, error, loading, refresh } = useAdminData<PagedResponse<AdminUserRow>>(path);
+  const path = `/admin/users${buildQuery({
+    role,
+    sort,
+    q: query,
+    device: device || undefined,
+    papers: papersOn === "all" ? undefined : papersOn,
+    limit: PAGE_SIZE,
+    offset,
+  })}`;
+  const { data, error, loading, refresh } = useAdminData<UsersPage>(path);
+  const counts = data?.papers;
 
   // An owner allowed details (or the hour ended): load the rows again, with or without IDs.
   const hadDetails = useRef(canOpen);
@@ -122,13 +148,26 @@ function UsersDirectory() {
         </select>
       </div>
 
+      {role === "driver" ? (
+        <div className="admin-toolbar">
+          <FilterTabs<Papers>
+            value={papersOn}
+            onChange={setPapers}
+            options={[
+              { value: "all", label: "All drivers", count: counts ? PAPERS.reduce((sum, p) => sum + counts[p], 0) : undefined },
+              ...PAPERS.map((p) => ({ value: p, label: PAPERS_LABEL[p], count: counts?.[p] })),
+            ]}
+          />
+        </div>
+      ) : null}
+
       {error ? (
         <ErrorState error={error} onRetry={refresh} />
       ) : loading && !data ? (
         <Spinner label="Loading users…" />
       ) : !data || data.items.length === 0 ? (
         <EmptyState>
-          {query ? `No users match “${query}”.` : "No users yet."}
+          {query ? `No users match “${query}”.` : papersOn !== "all" ? "No drivers here." : "No users yet."}
         </EmptyState>
       ) : (
         <>
