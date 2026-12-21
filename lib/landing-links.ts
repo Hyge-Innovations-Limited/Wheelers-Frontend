@@ -7,6 +7,13 @@ export const APP_STORE_APP_URL = "itms-apps://apps.apple.com/app/id6802810113";
 export const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.timmy133.wheelers.driver";
 
+/**
+ * Android: opens the Wheelers app when it is installed, else Google Play (Chrome follows the fallback itself).
+ * The app's own link with no path lands on its start screen, which sends each person on as usual.
+ */
+export const ANDROID_OPEN_APP_URL =
+  `intent://#Intent;scheme=wheelersdriver;package=com.timmy133.wheelers.driver;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE_URL)};end`;
+
 // Set NEXT_PUBLIC_WHATSAPP_NUMBER (digits only, with country code) to point
 // the "Ride on WhatsApp" buttons at the live Wheelers business number.
 const WHATSAPP_NUMBER =
