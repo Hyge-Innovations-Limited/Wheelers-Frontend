@@ -374,7 +374,7 @@ export default function AdminPanelLayout({
 
   const isActive = (href: string) =>
     pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(href))
-    || (href === "/admin/dashboard/drivers" && pathname.startsWith("/admin/dashboard/driver-papers"));
+    || (href === "/admin/dashboard/drivers" && (pathname.startsWith("/admin/dashboard/driver-papers") || pathname.startsWith("/admin/dashboard/vehicle-changes")));
 
   return (
     <div className={`admin-layout${navOpen ? " nav-open" : ""}`}>

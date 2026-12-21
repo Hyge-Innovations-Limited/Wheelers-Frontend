@@ -37,6 +37,8 @@ interface DriverDetail {
     /** How the selfie was taken: the phone's face check passed, skipped, not available; null from older apps. */
     selfieCheck?: "passed" | "skipped" | "unavailable" | null;
     vehicleImageUrls: string[];
+    /** Where each photo was taken (front, back, side, boot), same order; empty from older apps. */
+    vehicleImagePlaces?: string[];
     rejectionReason: string | null;
     rejectedFields: string[];
     /** Under review again after a fix: only these were resent; the rest was approved before. */
@@ -100,22 +102,27 @@ function DocumentView({ url, label, isPdf }: { url: string; label: string; isPdf
 
 /** Sign-ups from 14 Dec 2026 send front, back and (optional) side, in that order; older ones sent 7 to 10, numbered. */
 const CAR_PHOTO_NAMES = ["Front", "Back", "Side"];
-function vehiclePhotoName(i: number, count: number): string {
+/** From 21 Dec 2026 each photo says where it was taken; the open boot shows a CNG tank. */
+const CAR_PLACE_NAMES: Record<string, string> = { front: "Front", back: "Back", side: "Side", boot: "Boot (CNG tank)" };
+function vehiclePhotoName(i: number, count: number, places?: string[]): string {
+  const place = places && places.length === count ? CAR_PLACE_NAMES[places[i]] : undefined;
+  if (place) return place;
   return count <= CAR_PHOTO_NAMES.length ? CAR_PHOTO_NAMES[i] : `Vehicle photo ${i + 1}`;
 }
 
-function VehiclePhotoGrid({ urls }: { urls: string[] }) {
+function VehiclePhotoGrid({ urls, places }: { urls: string[]; places?: string[] }) {
+  const named = urls.length <= CAR_PHOTO_NAMES.length || (places?.length ?? 0) === urls.length;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8, marginTop: 12 }}>
       {urls.map((url, i) => (
         <div key={i} style={{ border: "2px solid #E8DDD3", borderRadius: 8, overflow: "hidden" }}>
-          {urls.length <= CAR_PHOTO_NAMES.length ? (
-            <p style={{ margin: 0, padding: "6px 8px", fontSize: 13, fontWeight: 700, color: "#0D0D0D", background: "#F5F2ED" }}>{vehiclePhotoName(i, urls.length)}</p>
+          {named ? (
+            <p style={{ margin: 0, padding: "6px 8px", fontSize: 13, fontWeight: 700, color: "#0D0D0D", background: "#F5F2ED" }}>{vehiclePhotoName(i, urls.length, places)}</p>
           ) : null}
-          <DocPeek url={url} label={vehiclePhotoName(i, urls.length)}>
+          <DocPeek url={url} label={vehiclePhotoName(i, urls.length, places)}>
             <img
               src={url}
-              alt={vehiclePhotoName(i, urls.length)}
+              alt={vehiclePhotoName(i, urls.length, places)}
               style={{ width: "100%", height: 120, objectFit: "cover", display: "block", cursor: "zoom-in" }}
               onClick={() => window.open(url, "_blank")}
             />
@@ -512,7 +519,7 @@ export default function DriverReviewPage() {
 
                 {field.key === "vehiclePhotos" && (
                   sub.vehicleImageUrls?.length > 0
-                    ? <VehiclePhotoGrid urls={sub.vehicleImageUrls} />
+                    ? <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} />
                     : <p style={{ fontSize: 13, color: "#786F68" }}>No photos.</p>
                 )}
 
@@ -738,7 +745,7 @@ export default function DriverReviewPage() {
           {sub.vehicleImageUrls?.length > 0 && (
             <div className="admin-info-card">
               <p className="admin-doc-label">Vehicle photos</p>
-              <VehiclePhotoGrid urls={sub.vehicleImageUrls} />
+              <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} />
             </div>
           )}
           {sub.status === "REJECTED" && sub.rejectedFields?.length > 0 && (

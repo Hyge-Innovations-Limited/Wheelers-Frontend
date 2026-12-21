@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/admin/dashboard/drivers", label: "KYC" },
   { href: "/admin/dashboard/driver-papers", label: "Papers" },
+  { href: "/admin/dashboard/vehicle-changes", label: "New cars" },
 ];
 
 export function DriverTabs() {

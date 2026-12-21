@@ -24,6 +24,8 @@ interface PaperDocument {
   status: "PENDING" | "APPROVED" | "REJECTED";
   number: string | null;
   expiresOn: string | null;
+  /** The day it was issued (roadworthiness and VIO, from 21 Dec 2026). */
+  issuedOn?: string | null;
   uploadedAt: string;
   rejectionReason: string | null;
   expiringSoon: boolean;
@@ -214,6 +216,7 @@ export function DriverPapersPanel({ driverId }: { driverId: string }) {
                       {doc.state === "expired" ? " (expired)" : doc.expiringSoon && doc.daysLeft !== null ? ` (in ${doc.daysLeft} days)` : ""}
                     </span>
                   ) : null}
+                  {doc.issuedOn ? <span>Issued {dayWords(doc.issuedOn)}</span> : null}
                   {doc.number ? <span>Number: {doc.number}</span> : null}
                   {doc.reviewedBy && doc.reviewedAt ? <span style={{ color: "#786F68" }}>{doc.status === "APPROVED" ? "Approved" : "Sent back"} by {doc.reviewedBy}, {when(doc.reviewedAt)}</span> : null}
                 </div>
