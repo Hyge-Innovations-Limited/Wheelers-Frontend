@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Marked } from "@/components/admin/seen-mark";
 import { useState } from "react";
 
 import { adminFetch } from "@/lib/admin-api";
@@ -173,8 +174,10 @@ function ChangeDetail({ id, onClose, onDecided }: { id: string; onClose: () => v
               <figure key={`${p.place}-${i}`} style={{ margin: 0 }}>
                 {p.url ? (
                   <a href={p.url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt={PLACE[p.place ?? ""] ?? `Photo ${i + 1}`} style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 10, background: "#eee" }} />
+                    <Marked>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt={PLACE[p.place ?? ""] ?? `Photo ${i + 1}`} style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 10, background: "#eee", display: "block" }} />
+                    </Marked>
                   </a>
                 ) : <div style={{ aspectRatio: "4 / 3", borderRadius: 10, background: "#eee" }} />}
                 <figcaption style={{ fontSize: 12.5, marginTop: 4 }}>{PLACE[p.place ?? ""] ?? `Photo ${i + 1}`}</figcaption>

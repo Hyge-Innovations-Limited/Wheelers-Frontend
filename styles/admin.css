@@ -2168,6 +2168,32 @@
   .admin-mark { left: 0; }
 }
 
+/* ── The visible mark: the admin's name and the time (components/admin/seen-mark.tsx) ── */
+.admin-seen {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 240px;
+  z-index: 31;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+@media (max-width: 768px) {
+  .admin-seen { left: 0; }
+}
+.admin-marked { position: relative; }
+.admin-marked-ink {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+@media print {
+  .admin-seen, .admin-marked-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 /* ── a trip's chat, on the admin ride page ─────────────────────────────── */
 .admin-chat-thread { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
 .admin-chat-line { display: flex; flex-direction: column; gap: 2px; max-width: 78%; padding: 8px 12px; border-radius: 12px; background: #F6F3F0; }

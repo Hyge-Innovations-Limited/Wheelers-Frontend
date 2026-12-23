@@ -6,6 +6,7 @@ import Link from "next/link";
 import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt } from "@/lib/admin-api";
 import { ACCOUNT_PAGE, AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminMay, switchForPage, type AdminSessionUser, type AdminSwitch } from "@/lib/admin-session";
 import { ScreenGuard } from "@/components/admin/screen-guard";
+import { SeenLayer } from "@/components/admin/seen-mark";
 import { AskAccess } from "@/components/admin/ask-access";
 import { ADMIN_APP_PUSH_EVENT, adminApp, adminPushKey, askAppForPush, registerAppPush, unregisterAppPush } from "@/lib/admin-app";
 import "../../../styles/admin.css";
@@ -465,6 +466,7 @@ export default function AdminPanelLayout({
         <main className="admin-main">{hidden ? null : locked ? <AskAccess area={locked} /> : children}</main>
       </AdminSessionProvider>
       <ScreenGuard markCode={admin?.markCode ?? null} />
+      <SeenLayer name={admin ? admin.name?.trim() || admin.username || null : null} />
     </div>
   );
 }

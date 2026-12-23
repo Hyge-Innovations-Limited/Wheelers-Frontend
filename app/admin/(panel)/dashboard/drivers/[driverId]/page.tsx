@@ -7,6 +7,8 @@ import { adminFetch, getToken } from "@/lib/admin-api";
 import { DriverChecksPanel } from "@/components/admin/driver-checks-panel";
 import { DriverPapersPanel } from "@/components/admin/driver-papers-panel";
 import { QUICK_REASONS, kycFieldLabel } from "@/lib/kyc-fields";
+import { Marked } from "@/components/admin/seen-mark";
+import { dateTime } from "@/lib/date-time";
 
 interface FieldStatus {
   status: "approved" | "rejected";
@@ -22,9 +24,25 @@ interface DriverDetail {
   email: string | null;
   phone: string | null;
   kycStatus: string;
+  /** When each step happened (Timi, 23 Dec 2026). Missing from an older server. */
+  dates?: {
+    joinedAt: string | null;
+    startedAt: string | null;
+    firstSubmittedAt: string | null;
+    submittedAt: string | null;
+    reviewedAt: string | null;
+    approvedAt: string | null;
+  };
+  /** Every round sent for review and what was decided, newest first. */
+  reviews?: Array<{ submittedAt: string; reviewedAt: string | null; outcome: string; reviewedBy: string | null }>;
   submission: {
     status: string;
     submittedAt: string | null;
+    ninSentAt?: string | null;
+    licenceSentAt?: string | null;
+    selfieSentAt?: string | null;
+    /** Same order as vehicleImageUrls. */
+    vehicleImageSentAt?: Array<string | null>;
     vehicleMake: string | null;
     vehicleModel: string | null;
     vehiclePlate: string | null;
@@ -59,22 +77,79 @@ const SELFIE_CHECK: Record<string, { text: string; color: string; bg: string }> 
 // No NIN (Timi, 14 Dec 2026): drivers are not asked for it, so it is not reviewed or sent back.
 // An older driver's NIN picture still shows under Documents.
 const REVIEW_FIELDS = [
-  { key: "licence", label: "Driver's Licence", imageKey: "licenceImageUrl" },
-  { key: "selfie", label: "Selfie", imageKey: "selfieUrl" },
-  { key: "vehicle", label: "Vehicle Details", imageKey: null },
-  { key: "vehiclePhotos", label: "Vehicle Photos", imageKey: null },
+  { key: "licence", label: "Driver's Licence", imageKey: "licenceImageUrl", sentKey: "licenceSentAt" },
+  { key: "selfie", label: "Selfie", imageKey: "selfieUrl", sentKey: "selfieSentAt" },
+  { key: "vehicle", label: "Vehicle Details", imageKey: null, sentKey: null },
+  { key: "vehiclePhotos", label: "Vehicle Photos", imageKey: null, sentKey: null },
 ];
+
+/** "Sent 23 Dec 2026, 14:05" under a document; nothing when the time is not known. */
+function SentLine({ at }: { at: string | null | undefined }) {
+  if (!at) return null;
+  return <p style={{ margin: "0 0 8px", fontSize: 13, color: "#786F68" }}>Sent {dateTime(at)}</p>;
+}
+
+/** The latest of some times, for "Vehicle Photos" (each photo can arrive at a different time). */
+function latest(times: Array<string | null | undefined> | undefined): string | null {
+  const ms = (times ?? []).map((t) => (t ? Date.parse(t) : NaN)).filter((n) => Number.isFinite(n));
+  return ms.length ? new Date(Math.max(...ms)).toISOString() : null;
+}
+
+const OUTCOME: Record<string, string> = { APPROVED: "Approved", REJECTED: "Sent back" };
+
+/** Joined, started, each round sent and decided: every step with its date and time. */
+function DatesCard({ driver }: { driver: DriverDetail }) {
+  const d = driver.dates;
+  if (!d) return null;
+  const rows: Array<[string, string | null | undefined]> = [
+    ["Joined Wheelers", d.joinedAt],
+    ["Started sending documents", d.startedAt],
+    ["First sent for review", d.firstSubmittedAt],
+  ];
+  if (d.submittedAt && d.submittedAt !== d.firstSubmittedAt) rows.push(["Last sent for review", d.submittedAt]);
+  if (d.approvedAt) rows.push(["Approved", d.approvedAt]);
+  else if (d.reviewedAt && driver.submission.status === "REJECTED") rows.push(["Sent back to fix", d.reviewedAt]);
+  const reviews = driver.reviews ?? [];
+  return (
+    <div className="admin-info-card">
+      <h3 style={{ margin: "0 0 8px", fontSize: 15, fontWeight: 700 }}>Dates</h3>
+      {rows.map(([label, at]) => (
+        <div key={label} className="admin-info-row">
+          <span className="admin-info-label">{label}</span>
+          <span style={{ whiteSpace: "nowrap" }}>{dateTime(at)}</span>
+        </div>
+      ))}
+      {reviews.length > 1 ? (
+        <details style={{ marginTop: 10, fontSize: 13 }}>
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Every review ({reviews.length})</summary>
+          {reviews.map((r, i) => (
+            <div key={i} className="admin-info-row">
+              <span className="admin-info-label">Sent {dateTime(r.submittedAt)}</span>
+              <span>
+                {OUTCOME[r.outcome] ?? r.outcome}
+                {r.reviewedAt ? ` ${dateTime(r.reviewedAt)}` : ""}
+                {r.reviewedBy ? ` by ${r.reviewedBy}` : ""}
+              </span>
+            </div>
+          ))}
+        </details>
+      ) : null}
+    </div>
+  );
+}
 
 /** A document as the driver sent it: a photo, or a PDF shown as a document. */
 function DocumentView({ url, label, isPdf }: { url: string; label: string; isPdf: boolean }) {
   if (isPdf) {
     return (
       <div>
-        <iframe
-          src={url}
-          title={label}
-          style={{ width: "100%", height: 420, border: "none", display: "block", background: "#f5ead8" }}
-        />
+        <Marked>
+          <iframe
+            src={url}
+            title={label}
+            style={{ width: "100%", height: 420, border: "none", display: "block", background: "#f5ead8" }}
+          />
+        </Marked>
         <DocPeek url={url} label={label} isPdf>
           <a
             href={url}
@@ -90,12 +165,14 @@ function DocumentView({ url, label, isPdf }: { url: string; label: string; isPdf
   }
   return (
     <DocPeek url={url} label={label}>
-      <img
-        src={url}
-        alt={label}
-        style={{ width: "100%", maxHeight: 300, objectFit: "contain", display: "block", background: "#f5ead8", cursor: "zoom-in" }}
-        onClick={() => window.open(url, "_blank")}
-      />
+      <Marked>
+        <img
+          src={url}
+          alt={label}
+          style={{ width: "100%", maxHeight: 300, objectFit: "contain", display: "block", background: "#f5ead8", cursor: "zoom-in" }}
+          onClick={() => window.open(url, "_blank")}
+        />
+      </Marked>
     </DocPeek>
   );
 }
@@ -110,7 +187,7 @@ function vehiclePhotoName(i: number, count: number, places?: string[]): string {
   return count <= CAR_PHOTO_NAMES.length ? CAR_PHOTO_NAMES[i] : `Vehicle photo ${i + 1}`;
 }
 
-function VehiclePhotoGrid({ urls, places }: { urls: string[]; places?: string[] }) {
+function VehiclePhotoGrid({ urls, places, sentAt }: { urls: string[]; places?: string[]; sentAt?: Array<string | null> }) {
   const named = urls.length <= CAR_PHOTO_NAMES.length || (places?.length ?? 0) === urls.length;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8, marginTop: 12 }}>
@@ -120,13 +197,18 @@ function VehiclePhotoGrid({ urls, places }: { urls: string[]; places?: string[] 
             <p style={{ margin: 0, padding: "6px 8px", fontSize: 13, fontWeight: 700, color: "#0D0D0D", background: "#F5F2ED" }}>{vehiclePhotoName(i, urls.length, places)}</p>
           ) : null}
           <DocPeek url={url} label={vehiclePhotoName(i, urls.length, places)}>
-            <img
-              src={url}
-              alt={vehiclePhotoName(i, urls.length, places)}
-              style={{ width: "100%", height: 120, objectFit: "cover", display: "block", cursor: "zoom-in" }}
-              onClick={() => window.open(url, "_blank")}
-            />
+            <Marked>
+              <img
+                src={url}
+                alt={vehiclePhotoName(i, urls.length, places)}
+                style={{ width: "100%", height: 120, objectFit: "cover", display: "block", cursor: "zoom-in" }}
+                onClick={() => window.open(url, "_blank")}
+              />
+            </Marked>
           </DocPeek>
+          {sentAt?.[i] ? (
+            <p style={{ margin: 0, padding: "4px 8px", fontSize: 12, color: "#786F68" }}>Sent {dateTime(sentAt[i])}</p>
+          ) : null}
         </div>
       ))}
     </div>
@@ -376,6 +458,8 @@ export default function DriverReviewPage() {
         </div>
       </div>
 
+      <DatesCard driver={driver} />
+
       {actionError && (
         <div className="admin-info-card" style={{ borderColor: "#FF3333", background: "#FFF0F0", color: "#B00020", marginBottom: 16 }}>
           {actionError}
@@ -470,6 +554,14 @@ export default function DriverReviewPage() {
                   {getFieldBadge(field.key)}
                 </div>
 
+                <SentLine
+                  at={field.sentKey
+                    ? ((sub as Record<string, unknown>)[field.sentKey] as string | null | undefined)
+                    : field.key === "vehiclePhotos"
+                      ? latest(sub.vehicleImageSentAt)
+                      : sub.submittedAt}
+                />
+
                 {/* Show image if it's a document field */}
                 {imageUrl && (
                   <div
@@ -519,7 +611,7 @@ export default function DriverReviewPage() {
 
                 {field.key === "vehiclePhotos" && (
                   sub.vehicleImageUrls?.length > 0
-                    ? <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} />
+                    ? <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} sentAt={sub.vehicleImageSentAt} />
                     : <p style={{ fontSize: 13, color: "#786F68" }}>No photos.</p>
                 )}
 
@@ -716,19 +808,25 @@ export default function DriverReviewPage() {
             {sub.ninImageUrl && (
               <div className="admin-doc-card">
                 <p className="admin-doc-label">NIN Card</p>
+                <SentLine at={sub.ninSentAt} />
                 <DocPeek url={sub.ninImageUrl} label="NIN card">
-                  <img src={sub.ninImageUrl} alt="NIN" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.ninImageUrl!, "_blank")} />
+                  <Marked>
+                    <img src={sub.ninImageUrl} alt="NIN" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.ninImageUrl!, "_blank")} />
+                  </Marked>
                 </DocPeek>
               </div>
             )}
             {sub.licenceImageUrl && (
               <div className="admin-doc-card">
                 <p className="admin-doc-label">Driver&apos;s Licence</p>
+                <SentLine at={sub.licenceSentAt} />
                 {licenceIsPdf ? (
                   <DocumentView url={sub.licenceImageUrl} label="Licence" isPdf />
                 ) : (
                   <DocPeek url={sub.licenceImageUrl} label="Driver's licence">
-                    <img src={sub.licenceImageUrl} alt="Licence" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.licenceImageUrl!, "_blank")} />
+                    <Marked>
+                      <img src={sub.licenceImageUrl} alt="Licence" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.licenceImageUrl!, "_blank")} />
+                    </Marked>
                   </DocPeek>
                 )}
               </div>
@@ -736,8 +834,11 @@ export default function DriverReviewPage() {
             {sub.selfieUrl && (
               <div className="admin-doc-card">
                 <p className="admin-doc-label">Selfie</p>
+                <SentLine at={sub.selfieSentAt} />
                 <DocPeek url={sub.selfieUrl} label="Selfie">
-                  <img src={sub.selfieUrl} alt="Selfie" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.selfieUrl!, "_blank")} />
+                  <Marked>
+                    <img src={sub.selfieUrl} alt="Selfie" className="admin-doc-img" style={{ cursor: "zoom-in" }} onClick={() => window.open(sub.selfieUrl!, "_blank")} />
+                  </Marked>
                 </DocPeek>
               </div>
             )}
@@ -745,7 +846,7 @@ export default function DriverReviewPage() {
           {sub.vehicleImageUrls?.length > 0 && (
             <div className="admin-info-card">
               <p className="admin-doc-label">Vehicle photos</p>
-              <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} />
+              <VehiclePhotoGrid urls={sub.vehicleImageUrls} places={sub.vehicleImagePlaces} sentAt={sub.vehicleImageSentAt} />
             </div>
           )}
           {sub.status === "REJECTED" && sub.rejectedFields?.length > 0 && (

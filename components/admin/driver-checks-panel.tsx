@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { DocPeek } from "@/components/admin/doc-peek";
+import { Marked } from "@/components/admin/seen-mark";
 
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { adminFetch } from "@/lib/admin-api";
@@ -168,13 +169,15 @@ function Thumb({ url, isPdf, label, height = 150 }: { url: string | null; isPdf:
       {isPdf ? (
         <a href={url} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 700, color: "#0d0d0d" }}>Open {label} (PDF)</a>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt={label}
-          onClick={() => window.open(url, "_blank")}
-          style={{ display: "block", height, maxWidth: "100%", objectFit: "contain", borderRadius: 10, background: "#f5ead8", cursor: "zoom-in" }}
-        />
+        <Marked style={{ display: "inline-block", maxWidth: "100%" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={label}
+            onClick={() => window.open(url, "_blank")}
+            style={{ display: "block", height, maxWidth: "100%", objectFit: "contain", borderRadius: 10, background: "#f5ead8", cursor: "zoom-in" }}
+          />
+        </Marked>
       )}
     </DocPeek>
   );
@@ -559,8 +562,10 @@ export function DriverChecksPanel({ driverId }: { driverId: string }) {
         {!working("licence") && latest(["licence"])?.photo ? (
           <div className="admin-check-in" style={{ marginTop: 8 }}>
             <span style={{ fontSize: 12.5, color: "#786F68" }}>Photo on the FRSC record (shown for a few minutes, not saved):</span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`data:image/jpeg;base64,${latest(["licence"])!.photo}`} alt="Photo on the licence record" style={{ display: "block", maxHeight: 180, borderRadius: 10, marginTop: 4 }} />
+            <Marked style={{ display: "inline-block" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`data:image/jpeg;base64,${latest(["licence"])!.photo}`} alt="Photo on the licence record" style={{ display: "block", maxHeight: 180, borderRadius: 10, marginTop: 4 }} />
+            </Marked>
           </div>
         ) : null}
         {resultOf("licence")}

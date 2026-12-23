@@ -1,13 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { dateTime } from "@/lib/date-time";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AdminUserRow, PagedResponse } from "@/lib/admin-api";
 import { buildQuery } from "@/lib/admin-api";
 import {
   displayName,
-  formatDate,
   formatNaira,
   formatNumber,
   formatWhen,
@@ -183,6 +183,7 @@ function UsersDirectory() {
                   <th className="num">{role === "driver" ? "Earned" : "Spent"}</th>
                   <th className="num">Wallet</th>
                   <th>Joined</th>
+                  {role === "driver" ? <th>Papers sent</th> : null}
                   <th>Last ride</th>
                 </tr>
               </thead>
@@ -257,7 +258,8 @@ function UsersDirectory() {
                       {u.isDriver ? formatNaira(u.driverEarningsNgn ?? 0) : formatNaira(u.totalSpentNgn)}
                     </td>
                     <td className="num">{formatNaira(u.walletBalanceNgn)}</td>
-                    <td>{formatDate(u.createdAt)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{dateTime(u.createdAt)}</td>
+                    {role === "driver" ? <td style={{ whiteSpace: "nowrap" }}>{u.driverPapersSentAt ? dateTime(u.driverPapersSentAt) : "Not sent"}</td> : null}
                     <td>{u.lastRideAt ? formatWhen(u.lastRideAt) : "—"}</td>
                   </tr>
                 ))}

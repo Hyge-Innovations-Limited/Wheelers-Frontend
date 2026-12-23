@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Marked } from "@/components/admin/seen-mark";
 
 /**
  * A driver's document, seen without leaving the page: point at the link or
@@ -78,12 +79,14 @@ export function DocPeek({
                 <strong>{label}</strong>
                 <span>Click to open in a new tab</span>
               </div>
-              {isPdf ? (
-                <iframe src={url} title={label} className="admin-peek-pdf" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt={label} className="admin-peek-img" />
-              )}
+              <Marked style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+                {isPdf ? (
+                  <iframe src={url} title={label} className="admin-peek-pdf" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={url} alt={label} className="admin-peek-img" />
+                )}
+              </Marked>
             </div>,
             document.body,
           )

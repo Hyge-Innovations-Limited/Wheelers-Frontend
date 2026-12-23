@@ -5,6 +5,7 @@ import Link from "next/link";
 import { adminFetch } from "@/lib/admin-api";
 import { kycFieldLabel } from "@/lib/kyc-fields";
 import { DriverTabs } from "@/components/admin/driver-tabs";
+import { dateTime } from "@/lib/date-time";
 
 interface DriverAnalytics {
   totalDrivers: number;
@@ -193,11 +194,7 @@ export default function AdminDriversPage() {
                       {d.vehiclePlate ? `— ${d.vehiclePlate}` : ""}
                     </td>
                     <td>
-                      {d.submittedAt
-                        ? new Date(d.submittedAt).toLocaleDateString("en-NG", {
-                            dateStyle: "medium",
-                          })
-                        : "—"}
+                      <span style={{ whiteSpace: "nowrap" }}>{dateTime(d.submittedAt)}</span>
                     </td>
                     <td>
                       <Link
@@ -240,9 +237,7 @@ export default function AdminDriversPage() {
                     <td>{d.phone || d.email || "—"}</td>
                     <td>{(d.rejectedFields ?? []).map(kycFieldLabel).join(", ") || "Everything"}</td>
                     <td>
-                      {d.reviewedAt
-                        ? new Date(d.reviewedAt).toLocaleDateString("en-NG", { dateStyle: "medium" })
-                        : "—"}
+                      <span style={{ whiteSpace: "nowrap" }}>{dateTime(d.reviewedAt)}</span>
                     </td>
                     <td>
                       <Link href={`/admin/dashboard/drivers/${d.driverId}`} className="admin-review-link">

@@ -1,5 +1,7 @@
 "use client";
 
+import { Marked } from "@/components/admin/seen-mark";
+import { dateTime } from "@/lib/date-time";
 import { DocPeek } from "@/components/admin/doc-peek";
 import { useState } from "react";
 
@@ -69,8 +71,7 @@ type Choice = { decision: "approve" | "reject"; reason: string };
 
 const dayWords = (iso: string | null) =>
   iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
+const when = (iso: string) => dateTime(iso);
 
 export function DriverPapersPanel({ driverId }: { driverId: string }) {
   // A server without papers answers 404: `data` stays empty and nothing is shown.
@@ -225,13 +226,15 @@ export function DriverPapersPanel({ driverId }: { driverId: string }) {
                 ) : null}
 
                 {doc.url && doc.fileType !== "application/pdf" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={doc.url}
-                    alt={paper.label}
-                    style={{ width: "100%", maxHeight: 260, objectFit: "contain", display: "block", background: "#f5ead8", cursor: "zoom-in", marginTop: 8 }}
-                    onClick={() => window.open(doc.url!, "_blank")}
-                  />
+                  <Marked>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={doc.url}
+                      alt={paper.label}
+                      style={{ width: "100%", maxHeight: 260, objectFit: "contain", display: "block", background: "#f5ead8", cursor: "zoom-in", marginTop: 8 }}
+                      onClick={() => window.open(doc.url!, "_blank")}
+                    />
+                  </Marked>
                 ) : null}
 
                 {canReview ? (

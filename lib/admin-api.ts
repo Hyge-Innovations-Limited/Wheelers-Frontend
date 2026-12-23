@@ -202,6 +202,8 @@ export interface AdminUserRow {
   driverId: string | null;
   driverStatus: string | null;
   driverKycStatus: string | null;
+  /** When the driver last sent their documents for review; null if never (missing from an older server). */
+  driverPapersSentAt?: string | null;
   driverRating: number | null;
   driverTotalRides: number | null;
   driverEarningsNgn: string | null;
