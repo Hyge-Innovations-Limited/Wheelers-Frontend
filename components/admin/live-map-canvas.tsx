@@ -15,8 +15,21 @@ import type { DispatchRide, DriverPresence, LiveDriver, TrailPoint } from "@/lib
  */
 
 const NIGERIA_CENTRE: L.LatLngTuple = [9.082, 8.6753];
-const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// TomTom's map (Timi, 23 Dec 2026: "change to TomTom instead of OSM"), with a key of its own for the browser:
+// NEXT_PUBLIC_TOMTOM_MAP_KEY, limited to the admin site in TomTom's dashboard (never the server's routing key).
+// Without one the map stays on OpenStreetMap, so it is never blank.
+const TOMTOM_MAP_KEY = process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY?.trim();
+const TILES = TOMTOM_MAP_KEY
+  ? {
+      url: `https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?tileSize=256&key=${encodeURIComponent(TOMTOM_MAP_KEY)}`,
+      attribution: '&copy; <a href="https://www.tomtom.com/">TomTom</a>',
+      maxZoom: 22,
+    }
+  : {
+      url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    };
 
 export interface MapFocus {
   lat: number;
@@ -90,7 +103,7 @@ export default function LiveMapCanvas({
 
     const map = L.map(hostRef.current, { zoomControl: false, attributionControl: true }).setView(NIGERIA_CENTRE, 6);
     L.control.zoom({ position: "bottomright" }).addTo(map);
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: TILES.maxZoom }).addTo(map);
 
     trailLayerRef.current = L.layerGroup().addTo(map);
     rideLayerRef.current = L.layerGroup().addTo(map);
