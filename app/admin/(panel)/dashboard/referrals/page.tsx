@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useState } from "react";
 import { BarChart, CHART_COLORS } from "@/components/admin/charts";
 import { useAdminData, useDebounced } from "@/components/admin/use-admin-data";
@@ -99,7 +100,7 @@ function Who({ person }: { person: Person }) {
   return (
     <>
       <Link href={`/admin/dashboard/referrals/${person.id}`} className="admin-user-link">{displayName(person)}</Link>
-      {person.name && person.phone ? <span className="admin-sub">{person.phone}</span> : null}
+      {person.name && person.phone ? <span className="admin-sub"><Seen>{person.phone}</Seen></span> : null}
     </>
   );
 }

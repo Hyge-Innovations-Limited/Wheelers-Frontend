@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -44,7 +45,7 @@ export default function PersonChatPage() {
     <>
       <PageHeader
         title={chat?.user.name ?? "Chat"}
-        subtitle={chat ? <>{chat.user.phone ?? "No phone"} · <Link href={`/admin/dashboard/users/${chat.user.userId}`}>User page</Link> · <Link href="/admin/dashboard/chats">All chats</Link></> : undefined}
+        subtitle={chat ? <>{chat.user.phone ? <Seen>{chat.user.phone}</Seen> : "No phone"} · <Link href={`/admin/dashboard/users/${chat.user.userId}`}>User page</Link> · <Link href="/admin/dashboard/chats">All chats</Link></> : undefined}
       />
       {error && !chat ? <ErrorState error={error} /> : null}
       {!chat && !error ? <Spinner label="Loading chat" /> : null}

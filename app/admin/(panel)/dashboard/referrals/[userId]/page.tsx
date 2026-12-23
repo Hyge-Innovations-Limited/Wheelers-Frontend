@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { use } from "react";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { displayName, formatDate, formatDateTime, formatNaira, formatNumber, formatPercent } from "@/lib/admin-format";
@@ -76,7 +77,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
       <Link href="/admin/dashboard/referrals" className="admin-back-btn">← Referrals</Link>
       <PageHeader
         title={displayName(data.user)}
-        subtitle={[data.user.phone && data.user.name ? data.user.phone : null, `joined ${formatDate(data.user.joinedAt)}`].filter(Boolean).join(" · ")}
+        subtitle={<>{data.user.phone && data.user.name ? <><Seen>{data.user.phone}</Seen> · </> : null}joined {formatDate(data.user.joinedAt)}</>}
         actions={
           <>
             <Link href={`/admin/dashboard/users/${data.user.id}`} className="admin-btn-ghost">Their user page</Link>
@@ -144,7 +145,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
                     <tr key={f.id}>
                       <td>
                         <Link href={`/admin/dashboard/referrals/${f.friend.id}`} className="admin-user-link">{displayName(f.friend)}</Link>
-                        {f.friend.name && f.friend.phone ? <span className="admin-sub">{f.friend.phone}</span> : null}
+                        {f.friend.name && f.friend.phone ? <span className="admin-sub"><Seen>{f.friend.phone}</Seen></span> : null}
                       </td>
                       <td>{formatDateTime(f.appliedAt)}</td>
                       <td>

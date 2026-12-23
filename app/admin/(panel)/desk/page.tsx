@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -108,8 +109,8 @@ export default function DeskSearchPage() {
                       <td>
                         {p.driver ? `Driver · ${p.driver.online ? "online" : "offline"} · documents ${humanise(p.driver.documents).toLowerCase()}` : humanise(p.role)}
                       </td>
-                      <td>{p.phone ? <a href={`tel:${p.phone}`}>{p.phone}</a> : "—"}</td>
-                      <td>{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : "—"}</td>
+                      <td>{p.phone ? <a href={`tel:${p.phone}`}><Seen>{p.phone}</Seen></a> : "—"}</td>
+                      <td>{p.email ? <a href={`mailto:${p.email}`}><Seen>{p.email}</Seen></a> : "—"}</td>
                       <td>{formatDate(p.joinedAt)}</td>
                     </tr>
                   ))}

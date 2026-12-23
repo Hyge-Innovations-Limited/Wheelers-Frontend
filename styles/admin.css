@@ -2190,8 +2190,18 @@
   pointer-events: none;
   background-repeat: repeat;
 }
+.admin-seen-text { position: relative; display: inline-block; max-width: 100%; }
+.admin-seen-text-ink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  top: 45%;
+  bottom: -5px;
+}
 @media print {
-  .admin-seen, .admin-marked-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .admin-seen, .admin-marked-ink, .admin-seen-text-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* ── a trip's chat, on the admin ride page ─────────────────────────────── */

@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import Link from "next/link";
 import { adminJson, setWithdrawalFreeze, type AdminUserDetail, type AdminUserDevice } from "@/lib/admin-api";
 import {
@@ -80,8 +81,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
             ) : null}
           </div>
           <div className="admin-profile-facts">
-            <span>{user.phone ?? "No phone"}</span>
-            <span>{user.email ?? "No email"}</span>
+            <span>{user.phone ? <Seen>{user.phone}</Seen> : "No phone"}</span>
+            <span>{user.email ? <Seen>{user.email}</Seen> : "No email"}</span>
             {user.username ? <span>@{user.username}</span> : null}
             <span>Joined {formatDate(user.createdAt)}</span>
           </div>

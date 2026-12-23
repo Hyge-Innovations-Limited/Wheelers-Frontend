@@ -68,6 +68,39 @@ export function SeenLayer({ name }: { name: string | null }) {
   return <div className="admin-seen" style={{ backgroundImage: seenTile(seenText(name, at), false) }} aria-hidden />;
 }
 
+/** A small strip for a phone number or an email: the name and time written straight over it, in a line. */
+export function seenStrip(text: string): string {
+  const t = escapeXml(text);
+  const w = Math.round(text.length * 5.6 + 18);
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='12'>` +
+    `<text x='2' y='9.5' style='font: 700 9.5px -apple-system, Segoe UI, sans-serif; fill: rgba(204,68,0,0.75); stroke: rgba(255,255,255,0.85); stroke-width: 2px; paint-order: stroke;'>${t}</text>` +
+    `</svg>`;
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+}
+
+/** The short form for a strip: "Ada Nwosu · 23 Dec 02:42". */
+function stripText(name: string, at: Date): string {
+  const when = at.toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${name.replace(/\s+/g, " ").trim().slice(0, 28)} · ${when}`;
+}
+
+/**
+ * A phone number or an email, with the admin's name and the time written right across it (Timi, 23 Dec 2026):
+ * a screenshot of a number always has the name of who took it on the number itself.
+ */
+export function Seen({ children }: { children: ReactNode }) {
+  const name = useSeenName();
+  const at = useMinute();
+  if (!name || children === null || children === undefined || children === "") return <>{children}</>;
+  return (
+    <span className="admin-seen-text">
+      {children}
+      <span className="admin-seen-text-ink" style={{ backgroundImage: seenStrip(stripText(name, at)) }} aria-hidden />
+    </span>
+  );
+}
+
 /** Darker, on a document or photo: wrap the picture in it. */
 export function Marked({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   const name = useSeenName();

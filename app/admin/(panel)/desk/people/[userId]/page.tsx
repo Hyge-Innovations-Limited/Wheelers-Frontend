@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { use, useState, type FormEvent } from "react";
 
 import { Badge, Card, EmptyState, ErrorState, Spinner } from "@/components/admin/ui";
@@ -84,8 +85,8 @@ export default function DeskPersonPage({ params }: { params: Promise<{ userId: s
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", margin: "16px 0" }}>
         <div style={{ flex: "1 1 320px" }}>
           <Card title="Contact" padded>
-            <Fact label="Phone">{person.phone ? <a href={`tel:${person.phone}`}>{person.phone}</a> : "—"}</Fact>
-            <Fact label="Email">{person.email ? <a href={`mailto:${person.email}`}>{person.email}</a> : "—"}</Fact>
+            <Fact label="Phone">{person.phone ? <a href={`tel:${person.phone}`}><Seen>{person.phone}</Seen></a> : "—"}</Fact>
+            <Fact label="Email">{person.email ? <a href={`mailto:${person.email}`}><Seen>{person.email}</Seen></a> : "—"}</Fact>
             <Fact label="Joined">{formatDate(person.joinedAt)}</Fact>
           </Card>
         </div>

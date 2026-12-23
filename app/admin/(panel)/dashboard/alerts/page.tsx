@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import Link from "next/link";
 import {
   acknowledgeAlert,
@@ -229,7 +230,7 @@ function AlertCard({
           <Fact label="Phone">
             {alert.user.phone ? (
               // The single most useful thing on this card: one click to call.
-              <a href={`tel:${alert.user.phone}`}>{alert.user.phone}</a>
+              <a href={`tel:${alert.user.phone}`}><Seen>{alert.user.phone}</Seen></a>
             ) : (
               <span className="admin-sub">No number on file</span>
             )}

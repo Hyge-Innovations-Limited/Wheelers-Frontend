@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Badge, Card, EmptyState, ErrorState, FilterTabs, PageHeader, RefreshButton, Spinner } from "@/components/admin/ui";
@@ -265,8 +266,8 @@ export default function SupportInboxPage() {
               <Card title="Who wrote in" padded>
                 <Fact label="Name">{open.conversation.person.name}</Fact>
                 <Fact label="Account">{open.conversation.person.role === "DRIVER" ? "Driver" : "Rider"}</Fact>
-                <Fact label="Phone">{open.conversation.person.phone ? <a href={`tel:${open.conversation.person.phone}`}>{open.conversation.person.phone}</a> : "—"}</Fact>
-                <Fact label="Email">{open.conversation.person.email ?? "—"}</Fact>
+                <Fact label="Phone">{open.conversation.person.phone ? <a href={`tel:${open.conversation.person.phone}`}><Seen>{open.conversation.person.phone}</Seen></a> : "—"}</Fact>
+                <Fact label="Email">{open.conversation.person.email ? <Seen>{open.conversation.person.email}</Seen> : "—"}</Fact>
                 <Fact label="Chat started">{when(open.conversation.createdAt)}</Fact>
                 {open.conversation.topic ? <Fact label="About">{open.conversation.topic}</Fact> : null}
                 <p style={{ margin: "12px 0 0" }}><Link href={profileHref(open.conversation.person.id)}>Open their profile</Link></p>
@@ -279,8 +280,8 @@ export default function SupportInboxPage() {
                     <Fact label="To">{open.ride.destAddress}</Fact>
                     {isSupport ? null : <Fact label="Fare">{naira(open.ride.fareNgn)}</Fact>}
                     <Fact label={open.ride.startedAt ? "Started" : "Booked"}>{when(open.ride.startedAt ?? open.ride.createdAt)}</Fact>
-                    <Fact label="Rider">{open.ride.rider?.name ?? "—"}{open.ride.rider?.phone ? <> · <a href={`tel:${open.ride.rider.phone}`}>{open.ride.rider.phone}</a></> : null}</Fact>
-                    <Fact label="Driver">{open.ride.driver?.name ?? "No driver yet"}{open.ride.driver?.phone ? <> · <a href={`tel:${open.ride.driver.phone}`}>{open.ride.driver.phone}</a></> : null}</Fact>
+                    <Fact label="Rider">{open.ride.rider?.name ?? "—"}{open.ride.rider?.phone ? <> · <a href={`tel:${open.ride.rider.phone}`}><Seen>{open.ride.rider.phone}</Seen></a></> : null}</Fact>
+                    <Fact label="Driver">{open.ride.driver?.name ?? "No driver yet"}{open.ride.driver?.phone ? <> · <a href={`tel:${open.ride.driver.phone}`}><Seen>{open.ride.driver.phone}</Seen></a></> : null}</Fact>
                     {open.ride.driver ? <Fact label="Car">{[open.ride.driver.car, open.ride.driver.plate].filter(Boolean).join(" · ") || "—"}</Fact> : null}
                     <p style={{ margin: "12px 0 0", display: "flex", flexWrap: "wrap", gap: 12 }}>
                       <Link href={tripHref(open.ride.id)}>Open the trip</Link>

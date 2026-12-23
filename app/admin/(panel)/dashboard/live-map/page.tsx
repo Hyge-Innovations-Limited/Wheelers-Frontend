@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -455,7 +456,7 @@ function ContactActions({
       <div className="lm-actions-row">
         {phone ? (
           <a className="lm-btn lm-btn-call" href={`tel:${phone}`} onClick={() => setLogging(true)}>
-            Call {phone}
+            Call <Seen>{phone}</Seen>
           </a>
         ) : (
           <span className="lm-btn lm-btn-disabled">No phone on file</span>

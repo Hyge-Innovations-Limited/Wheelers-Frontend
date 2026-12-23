@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 
 import { adminFetch } from "@/lib/admin-api";
 
@@ -63,7 +64,7 @@ function WaitPill({ minutes }: { minutes: number | null }) {
   );
 }
 
-function Field({ label, value, tone }: { label: string; value: string; tone?: string }) {
+function Field({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <span style={{ color: "#786F68", fontSize: 13 }}>{label}</span>
@@ -159,7 +160,7 @@ export default function CryptoChecksPage() {
                             <button type="button" style={{ all: "unset", cursor: "pointer", fontWeight: 700 }}>
                               {p.legalName ?? p.name ?? "No name"}
                             </button>
-                            {p.phone ? <div style={{ fontSize: 12, color: "#786F68" }}>{p.phone}</div> : null}
+                            {p.phone ? <div style={{ fontSize: 12, color: "#786F68" }}><Seen>{p.phone}</Seen></div> : null}
                           </td>
                           <td>{status === "REVIEW" ? <WaitPill minutes={p.waitingMinutes} /> : when(status === "VERIFIED" ? p.verifiedAt : p.reviewedAt ?? p.updatedAt ?? null)}</td>
                           <td style={{ fontSize: 13 }}>{status === "REVIEW" ? p.why ?? "—" : status === "VERIFIED" ? p.reviewedBy ?? "Prembly" : reasonText(p.rejectReason)}</td>
@@ -187,7 +188,7 @@ export default function CryptoChecksPage() {
                 <Field label="BVN" value={open.bvnLast4 ? `•••• ${open.bvnLast4}` : "—"} />
                 <Field label="Address" value={[open.address, open.state].filter(Boolean).join(", ") || "—"} />
                 <Field label="Face match" value={open.confidence === null ? "—" : `${open.confidence}%`} />
-                <Field label="Phone" value={open.phone ?? "—"} />
+                <Field label="Phone" value={open.phone ? <Seen>{open.phone}</Seen> : "—"} />
                 <Field label="Prembly session" value={open.sessionId ?? "—"} />
               </div>
               <div style={{ fontSize: 13, color: "#786F68" }}>The name on the BVN, the selfie and the sanctions result are in the Prembly dashboard under this session.</div>

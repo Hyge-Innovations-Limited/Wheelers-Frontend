@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useState } from "react";
 
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, Spinner, TableWrap } from "@/components/admin/ui";
@@ -69,7 +70,7 @@ export default function ChatsPage() {
                         <tr key={p.userId}>
                           <td>
                             <Link href={`/admin/dashboard/chats/people/${p.userId}`} style={{ fontWeight: 700 }}>{p.name ?? "No name"}</Link>
-                            {p.phone ? <div style={{ fontSize: 12, color: "#786F68" }}>{p.phone}</div> : null}
+                            {p.phone ? <div style={{ fontSize: 12, color: "#786F68" }}><Seen>{p.phone}</Seen></div> : null}
                           </td>
                           <td style={{ maxWidth: 340 }}>
                             <div style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.lastText?.split("\n")[0] ?? "—"}</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import { adminMay, useAdminSession } from "@/lib/admin-session";
 import Link from "next/link";
 import type {
@@ -131,7 +132,7 @@ function ApprovalQueue() {
                   <td>
                     <span className="admin-stack">
                       <span>{d.name ?? "Unnamed driver"}</span>
-                      <em>{d.phone ?? d.email ?? "no contact on file"}</em>
+                      <em>{d.phone ?? d.email ? <Seen>{d.phone ?? d.email}</Seen> : "no contact on file"}</em>
                     </span>
                   </td>
                   <td>{vehicleOf(d)}</td>

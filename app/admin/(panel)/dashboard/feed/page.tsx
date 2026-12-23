@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 
 import { adminFetch } from "@/lib/admin-api";
 
@@ -140,7 +141,7 @@ function PostCard({ item, list, reasons, picked, onPick, onChanged }: {
               <a href={`/admin/dashboard/drivers/${item.driver.id}`}>{item.driver.name ?? item.driver.shownAs}</a>
             ) : "Wheelers"}
             <span style={{ fontWeight: 500, color: "#786F68" }}>
-              {item.driver ? ` · shown as ${item.driver.shownAs}` : ""}{item.driver?.phone ? ` · ${item.driver.phone}` : ""}{item.driver?.plate ? ` · ${item.driver.plate}` : ""}
+              {item.driver ? ` · shown as ${item.driver.shownAs}` : ""}{item.driver?.phone ? <> · <Seen>{item.driver.phone}</Seen></> : ""}{item.driver?.plate ? ` · ${item.driver.plate}` : ""}
             </span>
           </div>
           <div style={{ fontSize: 12, color: "#786F68" }}>

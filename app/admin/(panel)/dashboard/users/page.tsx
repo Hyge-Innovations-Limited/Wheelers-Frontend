@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import { dateTime } from "@/lib/date-time";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -213,8 +214,8 @@ function UsersDirectory() {
                       {/* Most riders arrive through WhatsApp and never set an
                           email, so the number is the identity — lead with it. */}
                       <span className="admin-stack">
-                        <span className="admin-phone">{u.phone ?? "No number"}</span>
-                        {u.email ? <em>{u.email}</em> : <em>WhatsApp only</em>}
+                        <span className="admin-phone">{u.phone ? <Seen>{u.phone}</Seen> : "No number"}</span>
+                        {u.email ? <em><Seen>{u.email}</Seen></em> : <em>WhatsApp only</em>}
                       </span>
                     </td>
                     <td>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useMemo, useState } from "react";
 
 import { Badge, Card, EmptyState, ErrorState, FilterTabs, PageHeader, RefreshButton, SearchInput, Spinner, StatCard, StatGrid } from "@/components/admin/ui";
@@ -103,7 +104,7 @@ function rangeFor(preset: Preset, from: string, to: string): { query: string; la
 function Who({ row }: { row: Row }) {
   // The support desk opens its own profile page (numbers masked, no money).
   const { isSupport } = useAdminSession();
-  const label = row.name ?? row.phone ?? (row.signedIn ? "Someone signed in" : "Someone not signed in");
+  const label = row.name ?? (row.phone ? <Seen>{row.phone}</Seen> : row.signedIn ? "Someone signed in" : "Someone not signed in");
   return (
     <div className="act-who">
       {row.userId ? (
@@ -114,7 +115,9 @@ function Who({ row }: { row: Row }) {
         <span className="act-name">{label}</span>
       )}
       <div className="act-sub">
-        {[row.name ? row.phone : null, row.role ? row.role.toLowerCase() : row.signedIn ? null : "not signed in"].filter(Boolean).join(" · ")}
+        {row.name && row.phone ? <Seen>{row.phone}</Seen> : null}
+        {row.name && row.phone && (row.role || !row.signedIn) ? " · " : null}
+        {row.role ? row.role.toLowerCase() : row.signedIn ? null : "not signed in"}
       </div>
     </div>
   );

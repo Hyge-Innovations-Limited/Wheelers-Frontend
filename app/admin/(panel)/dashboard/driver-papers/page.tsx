@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Seen } from "@/components/admin/seen-mark";
 import { useState } from "react";
 
 import { adminFetch } from "@/lib/admin-api";
@@ -167,7 +168,7 @@ export default function DriverPapersPage() {
                       ) : null}
                       <td>
                         <Link href={`/admin/dashboard/drivers/${row.driverId}#driver-papers`}>{row.driverName}</Link>
-                        {row.phone ? <div style={{ fontSize: 12, color: "#786F68" }}>{row.phone}</div> : null}
+                        {row.phone ? <div style={{ fontSize: 12, color: "#786F68" }}><Seen>{row.phone}</Seen></div> : null}
                       </td>
                       <td>{row.label}</td>
                       <td style={{ fontSize: 12.5 }}>

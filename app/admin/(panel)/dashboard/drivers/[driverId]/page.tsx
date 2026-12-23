@@ -7,7 +7,7 @@ import { adminFetch, getToken } from "@/lib/admin-api";
 import { DriverChecksPanel } from "@/components/admin/driver-checks-panel";
 import { DriverPapersPanel } from "@/components/admin/driver-papers-panel";
 import { QUICK_REASONS, kycFieldLabel } from "@/lib/kyc-fields";
-import { Marked } from "@/components/admin/seen-mark";
+import { Marked, Seen } from "@/components/admin/seen-mark";
 import { dateTime } from "@/lib/date-time";
 
 interface FieldStatus {
@@ -414,7 +414,7 @@ export default function DriverReviewPage() {
         <h1>Driver Review</h1>
         <p>
           {driver.name || "Unknown"} —{" "}
-          {driver.phone || driver.email || "No contact"}
+          {driver.phone || driver.email ? <Seen>{driver.phone || driver.email}</Seen> : "No contact"}
         </p>
       </div>
 
@@ -426,11 +426,11 @@ export default function DriverReviewPage() {
         </div>
         <div className="admin-info-row">
           <span className="admin-info-label">Phone</span>
-          <span>{driver.phone || "—"}</span>
+          <span>{driver.phone ? <Seen>{driver.phone}</Seen> : "—"}</span>
         </div>
         <div className="admin-info-row">
           <span className="admin-info-label">Email</span>
-          <span>{driver.email || "—"}</span>
+          <span>{driver.email ? <Seen>{driver.email}</Seen> : "—"}</span>
         </div>
         <div className="admin-info-row">
           <span className="admin-info-label">Vehicle</span>

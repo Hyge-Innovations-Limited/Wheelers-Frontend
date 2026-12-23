@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Marked } from "@/components/admin/seen-mark";
+import { Marked, Seen } from "@/components/admin/seen-mark";
 import { useState } from "react";
 
 import { adminFetch } from "@/lib/admin-api";
@@ -97,7 +97,7 @@ export default function VehicleChangesPage() {
                     <tr key={row.id}>
                       <td>
                         <Link href={`/admin/dashboard/drivers/${row.driverId}`}>{row.name ?? "Driver"}</Link>
-                        {row.phone ? <div style={{ fontSize: 12, color: "#786F68" }}>{row.phone}</div> : null}
+                        {row.phone ? <div style={{ fontSize: 12, color: "#786F68" }}><Seen>{row.phone}</Seen></div> : null}
                       </td>
                       {status !== "APPROVED" ? <td>{carWords(row.from)}</td> : null}
                       <td style={{ fontWeight: 600 }}>{carWords(row.to)}</td>

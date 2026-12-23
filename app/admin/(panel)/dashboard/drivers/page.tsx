@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Seen } from "@/components/admin/seen-mark";
 import Link from "next/link";
 import { adminFetch } from "@/lib/admin-api";
 import { kycFieldLabel } from "@/lib/kyc-fields";
@@ -187,7 +188,7 @@ export default function AdminDriversPage() {
                         </div>
                       )}
                     </td>
-                    <td>{d.phone || d.email || "—"}</td>
+                    <td>{d.phone || d.email ? <Seen>{d.phone || d.email}</Seen> : "—"}</td>
                     <td>
                       {d.vehicleMake} {d.vehicleModel}{" "}
                       {d.vehicleYear ? `(${d.vehicleYear})` : ""}{" "}
@@ -234,7 +235,7 @@ export default function AdminDriversPage() {
                 {sentBack.map((d) => (
                   <tr key={d.driverId}>
                     <td>{d.name || "—"}</td>
-                    <td>{d.phone || d.email || "—"}</td>
+                    <td>{d.phone || d.email ? <Seen>{d.phone || d.email}</Seen> : "—"}</td>
                     <td>{(d.rejectedFields ?? []).map(kycFieldLabel).join(", ") || "Everything"}</td>
                     <td>
                       <span style={{ whiteSpace: "nowrap" }}>{dateTime(d.reviewedAt)}</span>
@@ -275,7 +276,7 @@ export default function AdminDriversPage() {
                 {analytics.topDrivers.map((d) => (
                   <tr key={d.driverId}>
                     <td>{d.name || "—"}</td>
-                    <td>{d.phone || d.email || "—"}</td>
+                    <td>{d.phone || d.email ? <Seen>{d.phone || d.email}</Seen> : "—"}</td>
                     <td>{d.totalRides}</td>
                     <td>{formatNaira(d.totalEarningsNgn)}</td>
                     <td>⭐ {d.rating.toFixed(1)}</td>
