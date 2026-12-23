@@ -10,7 +10,7 @@ import type { Bucket, InsightFilters, RideChannel } from "@/lib/admin-api";
  * operator can send, and so a KPI card can open the table behind its number
  * with the same filters applied.
  *
- *   range=today|7d|30d|90d|month   or   from=YYYY-MM-DD&to=YYYY-MM-DD (custom)
+ *   range=today|7d|30d|90d|month   or   from=YYYY-MM-DD&to=YYYY-MM-DD (custom); none: defaultPresetFor the page
  *   zone, channel, rideType, bucket
  *   tab, status, sort, dir, q      (the tables section)
  */
@@ -66,15 +66,24 @@ export function filtersQuery(f: InsightFilters, extra: Record<string, string | n
   return buildQuery({ from: f.from, to: f.to, zone: f.zone, channel: f.channel, rideType: f.rideType, driverId: f.driverId, riderId: f.riderId, ...extra });
 }
 
+/**
+ * The period a page opens on with nothing in its URL: Today on the Overview (Timi, 23 Dec 2026: "by default the
+ * dashboard for today alone, not 30 days"), 30 days everywhere else (Fees, Studio).
+ */
+export function defaultPresetFor(pathname: string | null): Exclude<Preset, "custom"> {
+  return (pathname ?? "").replace(/\/+$/, "") === "/admin/dashboard" ? "today" : "30d";
+}
+
 export function useInsightParams() {
   const pathname = usePathname();
   const params = useSearchParams();
+  const fallback = defaultPresetFor(pathname);
 
   const preset: Preset = useMemo(() => {
     const raw = params.get("range");
     if (isDay(params.get("from")) && isDay(params.get("to"))) return "custom";
-    return (PRESETS.some((p) => p.value === raw) ? raw : "30d") as Preset;
-  }, [params]);
+    return (PRESETS.some((p) => p.value === raw) ? raw : fallback) as Preset;
+  }, [params, fallback]);
 
   const filters: InsightFilters = useMemo(() => {
     const range = preset === "custom"
@@ -121,9 +130,9 @@ export function useInsightParams() {
       if (next === "custom") {
         const { from, to } = filters;
         set({ range: null, from, to });
-      } else set({ range: next === "30d" ? null : next, from: null, to: null });
+      } else set({ range: next === fallback ? null : next, from: null, to: null });
     },
-    [filters, set],
+    [filters, set, fallback],
   );
 
   return { params, filters, preset, bucket, set, setPreset, hrefWith };
