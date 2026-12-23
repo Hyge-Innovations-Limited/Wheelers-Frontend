@@ -27,7 +27,7 @@ import {
   formatWhen,
   humanise,
 } from "@/lib/admin-format";
-import { describeRange, filtersQuery, useInsightParams } from "@/lib/insight-filters";
+import { describeRange, filtersQuery, lagosToday, useInsightParams } from "@/lib/insight-filters";
 import { AreaChart, BarChart, BreakdownBars, CHART_COLORS } from "@/components/admin/charts";
 import { BusiestHours } from "@/components/admin/busiest-hours";
 import { InsightFilterBar } from "@/components/admin/insight-filter-bar";
@@ -283,6 +283,9 @@ function DashboardBody() {
   const o = overview.data;
   const points = series.data?.points ?? [];
   const period = describeRange(filters.from, filters.to);
+  // Today on its own (Timi, 23 Dec 2026: "Overview for today should only show today"): the all-time blocks below
+  // (people, money and withdrawals all time, group rides) are left out.
+  const todayOnly = filters.from === filters.to && filters.to === lagosToday();
   // A zone, channel or ride-type view: deposits belong to no ride, so revenue there is ride fees only.
   const narrowed = Boolean(filters.zone || filters.channel || filters.rideType || filters.driverId || filters.riderId);
   const feesHref = (extra: Record<string, string> = {}) => `/admin/dashboard/fees${filtersQuery(filters, extra)}`;
@@ -594,6 +597,7 @@ function DashboardBody() {
       <SectionLabel>The rows behind the numbers</SectionLabel>
       <InsightTables filters={filters} />
 
+      {todayOnly ? null : (<>
       <SectionLabel>Group rides</SectionLabel>
       {groupRides.error ? (
         <ErrorState error={groupRides.error} onRetry={groupRides.refresh} />
@@ -688,9 +692,9 @@ function DashboardBody() {
 
         </>
       ) : null}
+      </>)}
 
-
-      {o ? (
+      {todayOnly ? null : o ? (
         <>
       <SectionLabel>People</SectionLabel>
           <StatGrid>
