@@ -20,11 +20,11 @@ const asUrl = (svg: string) => `url("data:image/svg+xml;utf8,${encodeURIComponen
 /** One tile of the page or document pattern: the name twice, offset, so every part of the screen is near a copy. */
 export function seenTile(name: string, strong: boolean): string {
   const t = escapeXml(cleanName(name));
-  const w = strong ? 220 : 260;
-  const h = strong ? 110 : 140;
+  const w = strong ? 180 : 210;
+  const h = strong ? 90 : 110;
   const style = strong
-    ? "font: 800 17px -apple-system, Segoe UI, sans-serif; fill: rgba(255,255,255,0.45); stroke: rgba(13,13,13,0.32); stroke-width: 0.9px; paint-order: stroke;"
-    : "font: 700 14px -apple-system, Segoe UI, sans-serif; fill: rgba(13,13,13,0.075);";
+    ? "font: 900 13px -apple-system, Segoe UI, sans-serif; fill: rgba(255,255,255,0.55); stroke: rgba(13,13,13,0.40); stroke-width: 1px; paint-order: stroke;"
+    : "font: 900 11px -apple-system, Segoe UI, sans-serif; fill: rgba(13,13,13,0.11);";
   return asUrl(
     `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>` +
       `<g transform='rotate(-22 ${w / 2} ${h / 2})' style='${style}'>` +
@@ -37,10 +37,10 @@ export function seenTile(name: string, strong: boolean): string {
 /** The name in a row, slightly tilted, for laying straight over a phone number or an email. */
 export function seenStrip(name: string): string {
   const t = escapeXml(cleanName(name));
-  const w = Math.round(t.length * 8 + 12);
+  const w = Math.round(t.length * 6.4 + 10);
   return asUrl(
-    `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='22'>` +
-      `<text x='4' y='15.5' transform='rotate(-4 ${w / 2} 11)' style='font: 800 13px -apple-system, Segoe UI, sans-serif; fill: rgba(204,68,0,0.48);'>${t}</text>` +
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='16'>` +
+      `<text x='3' y='11.5' transform='rotate(-4 ${w / 2} 8)' style='font: 900 10px -apple-system, Segoe UI, sans-serif; fill: rgba(204,68,0,0.62);'>${t}</text>` +
       `</svg>`,
   );
 }
