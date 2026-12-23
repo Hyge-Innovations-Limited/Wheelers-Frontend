@@ -457,7 +457,7 @@ export default function AdminPanelLayout({
 
       <AdminSessionProvider
         value={{
-          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, canBlog: admin.canBlog === true, access: admin.access, grants: admin.grants, pending: admin.pending, authenticator: admin.authenticator, mustSetUpAuthenticator: admin.mustSetUpAuthenticator, mustChangePassword: admin.mustChangePassword } : null,
+          admin: admin ? { id: admin.id ?? null, username: admin.username, name: admin.name, role: admin.role ?? "STAFF", markCode: admin.markCode ?? null, watermark: admin.watermark === true, canBlog: admin.canBlog === true, access: admin.access, grants: admin.grants, pending: admin.pending, authenticator: admin.authenticator, mustSetUpAuthenticator: admin.mustSetUpAuthenticator, mustChangePassword: admin.mustChangePassword } : null,
           isOwner,
           isSupport,
           refresh: loadMe,
@@ -466,7 +466,7 @@ export default function AdminPanelLayout({
         <main className="admin-main">{hidden ? null : locked ? <AskAccess area={locked} /> : children}</main>
       </AdminSessionProvider>
       <ScreenGuard markCode={admin?.markCode ?? null} />
-      <SeenLayer name={admin ? admin.name?.trim() || admin.username || null : null} />
+      <SeenLayer name={admin?.watermark === true ? admin.name?.trim() || admin.username || null : null} />
     </div>
   );
 }

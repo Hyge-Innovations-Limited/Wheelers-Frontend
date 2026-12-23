@@ -2195,10 +2195,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-repeat: repeat-x;
-  background-position: 0 100%;
-  top: 45%;
-  bottom: -5px;
+  background-repeat: space no-repeat;
+  background-position: center;
 }
 @media print {
   .admin-seen, .admin-marked-ink, .admin-seen-text-ink { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

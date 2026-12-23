@@ -18,6 +18,8 @@ export interface AdminSessionUser {
   role: AdminRole;
   /** The code in the hidden mark on every page, which traces a leaked screenshot back to this admin. */
   markCode: string | null;
+  /** Sees the visible watermark with their name (server ADMIN_WATERMARK). Absent from an older server: no. */
+  watermark?: boolean;
   /** May write the blog: owners, and staff an owner let in (Team). The server checks too. */
   canBlog: boolean;
   /** The areas an owner switched on or off for this admin (Team). Missing on an older saved login: the role's defaults. */
