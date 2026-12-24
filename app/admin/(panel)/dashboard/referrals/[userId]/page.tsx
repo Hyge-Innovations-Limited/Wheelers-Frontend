@@ -6,8 +6,10 @@ import { use } from "react";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { displayName, formatDate, formatDateTime, formatNaira, formatNumber, formatPercent } from "@/lib/admin-format";
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, SectionLabel, Spinner, StatCard, StatGrid, TableWrap } from "@/components/admin/ui";
+import { DriverTag } from "@/components/admin/driver-tag";
 
-type Person = { id: string; name: string | null; phone: string | null };
+/** driver: null for a rider; absent on older servers. */
+type Person = { id: string; name: string | null; phone: string | null; driver?: { verified: boolean } | null };
 type Status = "PENDING" | "QUALIFIED_RIDE" | "EXPIRED_NO_RIDE" | "CLOSED";
 
 const REWARD_WORDS: Record<string, string> = {
@@ -77,7 +79,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
       <Link href="/admin/dashboard/referrals" className="admin-back-btn">← Referrals</Link>
       <PageHeader
         title={displayName(data.user)}
-        subtitle={<>{data.user.phone && data.user.name ? <><Seen>{data.user.phone}</Seen> · </> : null}joined {formatDate(data.user.joinedAt)}</>}
+        subtitle={<>{data.user.phone && data.user.name ? <><Seen>{data.user.phone}</Seen> · </> : null}joined {formatDate(data.user.joinedAt)}<DriverTag driver={data.user.driver} /></>}
         actions={
           <>
             <Link href={`/admin/dashboard/users/${data.user.id}`} className="admin-btn-ghost">Their user page</Link>
@@ -98,6 +100,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
               {data.broughtBy ? (
                 <>
                   <Link href={`/admin/dashboard/referrals/${data.broughtBy.referrer.id}`} className="admin-user-link">{displayName(data.broughtBy.referrer)}</Link>
+                  <DriverTag driver={data.broughtBy.referrer.driver} />
                   {" "}with <code>{data.broughtBy.code}</code> on {formatDate(data.broughtBy.appliedAt)}
                 </>
               ) : "Nobody: they joined on their own"}
@@ -145,6 +148,7 @@ export default function PersonReferralsPage({ params }: { params: Promise<{ user
                     <tr key={f.id}>
                       <td>
                         <Link href={`/admin/dashboard/referrals/${f.friend.id}`} className="admin-user-link">{displayName(f.friend)}</Link>
+                        <DriverTag driver={f.friend.driver} />
                         {f.friend.name && f.friend.phone ? <span className="admin-sub"><Seen>{f.friend.phone}</Seen></span> : null}
                       </td>
                       <td>{formatDateTime(f.appliedAt)}</td>

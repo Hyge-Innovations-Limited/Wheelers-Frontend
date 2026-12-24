@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Seen } from "@/components/admin/seen-mark";
+import { DriverTag } from "@/components/admin/driver-tag";
 import { useState } from "react";
 import { BarChart, CHART_COLORS } from "@/components/admin/charts";
 import { useAdminData, useDebounced } from "@/components/admin/use-admin-data";
@@ -24,7 +25,9 @@ import {
 } from "@/components/admin/ui";
 
 type Status = "PENDING" | "QUALIFIED_RIDE" | "EXPIRED_NO_RIDE" | "CLOSED";
-type Person = { id: string; name: string | null; phone: string | null };
+/** driver: null for a rider; absent on older servers. */
+type DriverLabel = { verified: boolean } | null;
+type Person = { id: string; name: string | null; phone: string | null; driver?: DriverLabel };
 
 type Referrals = {
   from: string;
@@ -34,8 +37,8 @@ type Referrals = {
   rewards?: {
     byKind: Array<{ kind: RewardKind; paid: number; reversed: number; paidNgn: number }>;
     spentNgn: { cash: number; feeCredit: number; rideCredit: number };
-    driversAtLimit: Array<{ userId: string; name: string | null; paid: number; over: number }>;
-    sameBankAccount: Array<{ referralId: string; kind: RewardKind; amountNgn: number; at: string; referrer: { id: string; name: string | null }; referred: { id: string; name: string | null } }>;
+    driversAtLimit: Array<{ userId: string; name: string | null; driver?: DriverLabel; paid: number; over: number }>;
+    sameBankAccount: Array<{ referralId: string; kind: RewardKind; amountNgn: number; at: string; referrer: { id: string; name: string | null; driver?: DriverLabel }; referred: { id: string; name: string | null; driver?: DriverLabel } }>;
   };
   summary: {
     referred: number; referrers: number; rode: number; noRide: number; waiting: number; closed: number;
@@ -46,7 +49,7 @@ type Referrals = {
     availableNgn: number; peopleWithCashback: number; frozenNgn: number;
   };
   byDay: Array<{ day: string; referred: number; rode: number }>;
-  topReferrers: Array<{ userId: string; name: string | null; phone: string | null; code: string | null; referred: number; rode: number; waiting: number; earnedNgn: number; lastReferredAt: string }>;
+  topReferrers: Array<{ userId: string; name: string | null; phone: string | null; driver?: DriverLabel; code: string | null; referred: number; rode: number; waiting: number; earnedNgn: number; lastReferredAt: string }>;
   referrals: {
     total: number;
     limit: number;
@@ -85,7 +88,7 @@ type Codes = {
   limit: number;
   offset: number;
   rows: Array<{
-    userId: string; name: string | null; phone: string | null; role: string; code: string; active: boolean; codeCreatedAt: string;
+    userId: string; name: string | null; phone: string | null; role: string; driver?: DriverLabel; code: string; active: boolean; codeCreatedAt: string;
     referred: number; rode: number; waiting: number; noRide: number; lastReferredAt: string | null; earnedNgn: number; availableNgn: number;
   }>;
 };
@@ -100,6 +103,7 @@ function Who({ person }: { person: Person }) {
   return (
     <>
       <Link href={`/admin/dashboard/referrals/${person.id}`} className="admin-user-link">{displayName(person)}</Link>
+      <DriverTag driver={person.driver} />
       {person.name && person.phone ? <span className="admin-sub"><Seen>{person.phone}</Seen></span> : null}
     </>
   );
@@ -217,7 +221,7 @@ export default function ReferralsPage() {
                   <tbody>
                     {data.topReferrers.map((t) => (
                       <tr key={t.userId}>
-                        <td><Who person={{ id: t.userId, name: t.name, phone: t.phone }} /></td>
+                        <td><Who person={{ id: t.userId, name: t.name, phone: t.phone, driver: t.driver }} /></td>
                         <td><code>{t.code ?? "—"}</code></td>
                         <td className="num"><strong>{formatNumber(t.referred)}</strong></td>
                         <td className="num">{formatNumber(t.rode)}</td>
@@ -272,7 +276,7 @@ export default function ReferralsPage() {
                       {codes.data.rows.map((c) => (
                         <tr key={c.userId}>
                           <td>
-                            <Who person={{ id: c.userId, name: c.name, phone: c.phone }} />
+                            <Who person={{ id: c.userId, name: c.name, phone: c.phone, driver: c.driver }} />
                             <span className="admin-sub">{c.role === "DRIVER" ? "Driver" : "Rider"}</span>
                           </td>
                           <td>
@@ -402,7 +406,7 @@ function RewardsBlock({ rewards }: { rewards: NonNullable<Referrals["rewards"]> 
               <tbody>
                 {rewards.driversAtLimit.map((d) => (
                   <tr key={d.userId}>
-                    <td><Who person={{ id: d.userId, name: d.name, phone: null }} /></td>
+                    <td><Who person={{ id: d.userId, name: d.name, phone: null, driver: d.driver }} /></td>
                     <td className="num">{formatNumber(d.paid)}</td>
                     <td className="num">{formatNumber(d.over)}</td>
                   </tr>
@@ -420,8 +424,8 @@ function RewardsBlock({ rewards }: { rewards: NonNullable<Referrals["rewards"]> 
               <tbody>
                 {rewards.sameBankAccount.map((x) => (
                   <tr key={x.referralId}>
-                    <td><Who person={{ id: x.referrer.id, name: x.referrer.name, phone: null }} /></td>
-                    <td><Who person={{ id: x.referred.id, name: x.referred.name, phone: null }} /></td>
+                    <td><Who person={{ id: x.referrer.id, name: x.referrer.name, phone: null, driver: x.referrer.driver }} /></td>
+                    <td><Who person={{ id: x.referred.id, name: x.referred.name, phone: null, driver: x.referred.driver }} /></td>
                     <td>{REWARD_WORDS[x.kind] ?? x.kind} · {formatNaira(x.amountNgn)}</td>
                     <td>{formatDate(x.at)}</td>
                   </tr>
