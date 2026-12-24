@@ -754,8 +754,9 @@ export default function DriverReviewPage() {
             );
           })}
 
-          {/* Final actions — only show when all fields reviewed */}
-          {allFieldsReviewed && (
+          {/* Final actions: Approve once every item is checked; Reject as soon as one item is
+              marked rejected (Timi, 24 Dec 2026), sending back only the marked items. */}
+          {(allFieldsReviewed || hasRejections) && (
             <div
               className="admin-info-card"
               style={{
@@ -772,7 +773,7 @@ export default function DriverReviewPage() {
               <p style={{ margin: "0 0 16px", fontSize: 13, color: "#786F68" }}>
                 {allApproved
                   ? "Click below to approve this driver and let them start accepting rides."
-                  : "Click below to reject this submission. The driver will be asked to re-upload the rejected documents."}
+                  : "Click below to send this back. The driver re-uploads only the rejected documents."}
               </p>
 
               {allApproved ? (
