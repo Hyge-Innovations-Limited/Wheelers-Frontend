@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { blogImage, type BlogNode } from "@/lib/blog";
+import { blogImage, blogVideo, type BlogNode } from "@/lib/blog";
 import { safeHref } from "@/lib/blog-links";
 import { WHATSAPP_URL } from "@/lib/landing-links";
 
@@ -46,6 +46,16 @@ function Block({ node }: { node: BlogNode }): ReactNode {
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={blogImage(id)} alt={str(a.alt)} width={num(a.width)} height={num(a.height)} loading="lazy" decoding="async" />
+          {str(a.caption) ? <figcaption>{str(a.caption)}</figcaption> : null}
+        </figure>
+      );
+    }
+    case "video": {
+      const id = str(a.id);
+      if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+      return (
+        <figure>
+          <video src={blogVideo(id)} controls preload="metadata" playsInline />
           {str(a.caption) ? <figcaption>{str(a.caption)}</figcaption> : null}
         </figure>
       );

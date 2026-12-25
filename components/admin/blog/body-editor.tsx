@@ -7,8 +7,8 @@ import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 import type { BlogNode } from "@/lib/blog";
 import { safeHref, youtubeId } from "@/lib/blog-links";
-import { uploadPhoto } from "./api";
-import { Photo, RideButton, Video } from "./nodes";
+import { uploadPhoto, uploadVideo, VIDEO_ACCEPT, VIDEO_TOO_MANY, VIDEOS_PER_POST, videoProblem } from "./api";
+import { OwnVideo, Photo, RideButton, TOO_MANY_VIDEOS_EVENT, Video, videoCount } from "./nodes";
 
 function Tool({ on, label, title, onClick, disabled }: { on?: boolean; label: React.ReactNode; title: string; onClick: () => void; disabled?: boolean }) {
   // mousedown keeps the writer's place in the text.
@@ -27,7 +27,7 @@ function insertBlock(editor: Editor, type: string, attrs: Record<string, unknown
   chain.insertContentAt(at, [{ type, attrs }, { type: "paragraph" }]).setTextSelection(at + 2).run();
 }
 
-function Toolbar({ editor, onPhoto, busy }: { editor: Editor; onPhoto: () => void; busy: boolean }) {
+function Toolbar({ editor, onPhoto, busy, onVideo, sending }: { editor: Editor; onPhoto: () => void; busy: boolean; onVideo: () => void; sending: number | null }) {
   const [ask, setAsk] = useState<null | "link" | "video">(null);
   const [value, setValue] = useState("");
   const [bad, setBad] = useState(false);
@@ -68,6 +68,7 @@ function Toolbar({ editor, onPhoto, busy }: { editor: Editor; onPhoto: () => voi
         <Tool on={s.q} label="Quote" title="Quote" onClick={() => c().toggleBlockquote().run()} />
         <Tool on={s.link} label="Link" title="Link" onClick={() => open("link")} />
         <Tool label={busy ? "Adding…" : "Photo"} title="Add a photo" disabled={busy} onClick={onPhoto} />
+        <Tool label={sending === null ? "Video" : `Video ${sending}%`} title="Add a video (MP4, MOV or WebM, up to 100 MB, 2 a post)" disabled={sending !== null} onClick={onVideo} />
         <Tool label="YouTube" title="Add a YouTube video" onClick={() => open("video")} />
         <Tool label="Ride button" title="Add a Ride with Wheelers button" onClick={() => insertBlock(editor, "rideButton", { label: "Ride with Wheelers" })} />
         <Tool label="Line" title="Dividing line" onClick={() => c().setHorizontalRule().run()} />
@@ -90,7 +91,15 @@ function Toolbar({ editor, onPhoto, busy }: { editor: Editor; onPhoto: () => voi
 /** The post's words. `seed` changes when another version is loaded; typing never resets it. */
 export function BodyEditor({ body, seed, onChange, onError }: { body: BlogNode; seed: number; onChange: (body: BlogNode) => void; onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  // A paste or copy that would make a third video is refused by the editor, which says so here.
+  useEffect(() => {
+    const tell = () => onError(VIDEO_TOO_MANY);
+    window.addEventListener(TOO_MANY_VIDEOS_EVENT, tell);
+    return () => window.removeEventListener(TOO_MANY_VIDEOS_EVENT, tell);
+  }, [onError]);
   const changeRef = useRef(onChange);
   const addRef = useRef<(files: File[]) => void>(() => undefined);
   useEffect(() => { changeRef.current = onChange; }, [onChange]);
@@ -101,6 +110,7 @@ export function BodyEditor({ body, seed, onChange, onError }: { body: BlogNode; 
       StarterKit.configure({ heading: { levels: [2, 3] }, code: false, codeBlock: false, link: { openOnClick: false, autolink: true, defaultProtocol: "https" } }),
       Placeholder.configure({ placeholder: "Write the post…" }),
       Photo, Video, RideButton,
+      OwnVideo,
     ],
     content: body,
     editorProps: {
@@ -138,6 +148,26 @@ export function BodyEditor({ body, seed, onChange, onError }: { body: BlogNode; 
   };
   useEffect(() => { addRef.current = (files) => void add(files); });
 
+  const pickVideo = () => {
+    if (editor && videoCount(editor.state.doc) >= VIDEOS_PER_POST) { onError(VIDEO_TOO_MANY); return; }
+    videoRef.current?.click();
+  };
+  const addVideo = async (file: File | undefined) => {
+    if (!editor || !file) return;
+    const problem = videoProblem(file);
+    if (problem) { onError(problem); return; }
+    if (videoCount(editor.state.doc) >= VIDEOS_PER_POST) { onError(VIDEO_TOO_MANY); return; }
+    setSending(0);
+    try {
+      const { id } = await uploadVideo(file, setSending);
+      insertBlock(editor, "video", { id, caption: "" });
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "The video was not added.");
+    } finally {
+      setSending(null);
+    }
+  };
+
   const seen = useRef(seed);
   useEffect(() => {
     if (!editor || seen.current === seed) return;
@@ -148,8 +178,9 @@ export function BodyEditor({ body, seed, onChange, onError }: { body: BlogNode; 
   if (!editor) return <div className="be" />;
   return (
     <div className="be">
-      <Toolbar editor={editor} busy={busy} onPhoto={() => fileRef.current?.click()} />
+      <Toolbar editor={editor} busy={busy} onPhoto={() => fileRef.current?.click()} onVideo={pickVideo} sending={sending} />
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <input ref={videoRef} type="file" accept={VIDEO_ACCEPT} hidden onChange={(e) => { void addVideo(e.target.files?.[0]); e.target.value = ""; }} />
       <EditorContent editor={editor} />
     </div>
   );

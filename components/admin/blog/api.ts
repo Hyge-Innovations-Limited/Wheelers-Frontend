@@ -65,6 +65,68 @@ export async function uploadPhoto(file: File): Promise<{ id: string; width: numb
   return (await blogPost<{ image: { id: string; width: number; height: number } }>("/images", { image: await smaller(file) })).image;
 }
 
+/* Videos (2 a post, 100 MB each), sent in 10 MB pieces so a slow connection or a dropped piece does not lose it all.
+   The same rules the server keeps (Wheelers-Backend blog/blog-videos.ts). */
+export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+export const VIDEOS_PER_POST = 2;
+export const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm";
+export const VIDEO_TOO_MANY = "A post can have 2 videos at most. Remove one to add another.";
+const VIDEO_TYPES: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+const mb = (bytes: number) => Math.ceil(bytes / (1024 * 1024));
+
+/** Why this file can't be added, before a byte is sent. Null: it can. */
+export function videoProblem(file: File): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!Object.values(VIDEO_TYPES).includes(file.type) && !VIDEO_TYPES[ext]) return "Only MP4, MOV or WebM videos can be added.";
+  if (file.size === 0) return "This file is empty.";
+  if (file.size > VIDEO_MAX_BYTES) return `This video is ${mb(file.size)} MB. Videos can be 100 MB at most: trim it or save it smaller, then try again.`;
+  return null;
+}
+
+const STOPPED = "The upload stopped. Check your connection and try again.";
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function uploadVideo(file: File, onProgress: (percent: number) => void): Promise<{ id: string }> {
+  const problem = videoProblem(file);
+  if (problem) throw new AdminApiError(problem, 400);
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const type = Object.values(VIDEO_TYPES).includes(file.type) ? file.type : VIDEO_TYPES[ext] ?? "";
+  let started: { video: { id: string }; pieceBytes: number; pieces: number };
+  try {
+    started = await blogPost("/videos", { sizeBytes: file.size, type });
+  } catch (error) {
+    throw error instanceof AdminApiError && error.status === 0 ? new AdminApiError(STOPPED, 0) : error;
+  }
+  const { id } = started.video;
+  const sent: Array<{ n: number; etag: string }> = [];
+  try {
+    for (let n = 1; n <= started.pieces; n++) {
+      const piece = file.slice((n - 1) * started.pieceBytes, n * started.pieceBytes);
+      let etag = "";
+      for (let tries = 1; !etag; tries++) {
+        let res: Response | null = null;
+        try {
+          res = await adminFetch(`/admin/blog/videos/${id}/pieces/${n}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: piece });
+        } catch { /* the connection dropped: tried again */ }
+        const json = res ? ((await res.json().catch(() => null)) as { etag?: string; error?: string } | null) : null;
+        if (res?.ok && json?.etag) { etag = json.etag; break; }
+        // A refusal (not a video, not whole) is said as it is; only a lost connection or a busy server is tried again.
+        if (res && res.status >= 400 && res.status < 500) throw new AdminApiError(json?.error ?? STOPPED, res.status);
+        if (tries >= 3) throw new AdminApiError(STOPPED, res?.status ?? 0);
+        await wait(1500 * tries);
+      }
+      sent.push({ n, etag });
+      onProgress(Math.round((n / started.pieces) * 100));
+    }
+    await blogPost(`/videos/${id}/done`, { pieces: sent });
+    return { id };
+  } catch (error) {
+    void blogPost(`/videos/${id}/cancel`).catch(() => undefined);
+    if (error instanceof AdminApiError) throw error.status === 0 ? new AdminApiError(STOPPED, 0) : error;
+    throw new AdminApiError(STOPPED, 0);
+  }
+}
+
 export const lagosTime = (iso: string) =>
   new Date(iso).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
 /** A <input type="datetime-local"> value, read as Lagos time (no daylight saving there). */

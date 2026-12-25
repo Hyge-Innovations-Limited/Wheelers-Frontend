@@ -43,6 +43,7 @@
 .be-block { position: relative; border: 2px solid transparent; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .be-block.on { border-color: #FF7700; }
 .be-block img { display: block; width: 100%; height: auto; border-radius: 12px; background: #F6F0E3; }
+.be-block video { display: block; width: 100%; height: auto; max-height: 420px; border-radius: 12px; background: #1A1410; }
 .be-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .be-fields input, .be-ride input { height: 38px; padding: 0 10px; border: 1px solid #E6DFD2; border-radius: 10px; font: inherit; font-size: 13.5px; min-width: 0; }
 .be-ride { flex-direction: row; align-items: center; padding: 12px; background: #E7F9EE; }

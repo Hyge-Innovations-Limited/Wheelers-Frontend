@@ -22,6 +22,8 @@ export const BLOG_REVALIDATE = 60;
 
 /** A photo's link on this site: never changes, kept by the CDN. */
 export const blogImage = (id: string) => `/blog/media/${id}.jpg`;
+/** A video's link: straight to the API (it sends the browser on to the file), never through this site's server. */
+export const blogVideo = (id: string) => `${API_BASE}/blog/videos/${id}`;
 export const blogDate = (iso: string) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 export const isSlug = (slug: string) => slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 
