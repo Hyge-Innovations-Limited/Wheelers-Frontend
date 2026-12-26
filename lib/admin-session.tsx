@@ -65,8 +65,8 @@ export const ADMIN_SWITCHES: Array<{ key: AdminSwitch; label: string }> = [
 
 // What each role had before switches: the server's defaults (api-gateway admin/access.ts).
 const ROLE_DEFAULTS: Record<"STAFF" | "SUPPORT", AdminAccess> = {
-  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true, "usage-health": true, activity: true, alerts: true, studio: false, downloads: false, "crypto-kyc": false, mail: false },
-  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false, "usage-health": false, activity: true, alerts: false, studio: false, downloads: false, "crypto-kyc": false, mail: false },
+  STAFF: { users: true, "user-details": true, "user-actions": true, "trip-recordings": false, feed: true, stellar: true, "usage-health": true, activity: true, alerts: true, studio: false, downloads: false, "crypto-kyc": false, mail: true },
+  SUPPORT: { users: false, "user-details": false, "user-actions": false, "trip-recordings": true, feed: false, stellar: false, "usage-health": false, activity: true, alerts: false, studio: false, downloads: false, "crypto-kyc": false, mail: true },
 };
 
 /** May this admin use that area? Owners always. */
