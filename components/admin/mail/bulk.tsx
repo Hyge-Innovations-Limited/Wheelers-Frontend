@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { adminJson } from "@/lib/admin-api";
 import { useAdminData } from "@/components/admin/use-admin-data";
-import { longWhen, mailPost, type BoxId, type BulkFilter, type BulkPreview, type BulkSelection, type BulkSend, type PickPerson } from "./api";
+import { longWhen, mailPost, type BoxId, type BulkFilter, type BulkPreview, type BulkSelection, type BulkPersonRow, type BulkSend, type PickPerson } from "./api";
 
 /** Email to many people: a group from Users, people ticked one by one, a CSV. Each person gets their own copy. */
 
@@ -176,6 +176,7 @@ export function BulkSends({ box, onNote }: { box: BoxId; onNote: (text: string, 
   const { data, refresh } = useAdminData<{ sends: BulkSend[] }>(`/admin/mail/${box}/bulk`, [], { refreshMs: 10_000 });
   const [open, setOpen] = useState<string | null>(null);
   const [stopping, setStopping] = useState<string | null>(null);
+  const [who, setWho] = useState<string | null>(null);
   const failed = useAdminData<{ failed: Array<{ email: string; name: string | null; error: string | null }> }>(open ? `/admin/mail/${box}/bulk/${open}/failed` : null);
   if (!data || data.sends.length === 0) return null;
   const stop = async (id: string) => {
@@ -196,16 +197,56 @@ export function BulkSends({ box, onNote }: { box: BoxId; onNote: (text: string, 
             {s.status === "SENDING" ? `Sending: ${s.sent.toLocaleString("en")} of ${s.total.toLocaleString("en")}` : s.status === "STOPPED" ? `Stopped: ${s.sent.toLocaleString("en")} of ${s.total.toLocaleString("en")} sent` : `Sent to ${s.sent.toLocaleString("en")} of ${s.total.toLocaleString("en")}`}
             {` · by ${s.byName}`}
           </div>
+          {s.tracked && s.sent > 0 ? (
+            <div className="ml-hint">
+              <strong className="ml-num">{pct(s.opened ?? 0, s.sent)}</strong> opened ({(s.opened ?? 0).toLocaleString("en")}) · <strong className="ml-num">{pct(s.clicked ?? 0, s.sent)}</strong> tapped the button ({(s.clicked ?? 0).toLocaleString("en")})
+            </div>
+          ) : null}
           {s.pausedReason && s.status === "SENDING" ? <div className="ml-hint ml-bad">{s.pausedReason}</div> : null}
           <div className="ml-pick-row">
+            {s.tracked && s.sent > 0 ? <button type="button" className="ml-link" onClick={() => setWho(who === s.id ? null : s.id)}>{who === s.id ? "Hide people" : "Who opened it"}</button> : null}
             {s.failed ? <button type="button" className="ml-link" onClick={() => setOpen(open === s.id ? null : s.id)}>{plural(s.failed, "failed", "failed")}</button> : null}
             {s.status === "SENDING" ? (stopping === s.id
               ? <><button type="button" className="admin-btn-ghost" onClick={() => void stop(s.id)}>Yes, stop it</button><button type="button" className="ml-link" onClick={() => setStopping(null)}>Keep sending</button></>
               : <button type="button" className="ml-link" onClick={() => setStopping(s.id)}>Stop</button>) : null}
           </div>
+          {who === s.id ? <SendPeople box={box} sendId={s.id} /> : null}
           {open === s.id && failed.data ? <ul className="ml-failed">{failed.data.failed.map((f) => <li key={f.email}>{f.email} — {f.error ?? "Failed"}</li>)}</ul> : null}
         </div>
       ))}
+    </div>
+  );
+}
+
+const pct = (n: number, of: number) => `${of ? Math.round((n / of) * 100) : 0}%`;
+const SHOW: Array<[string, string]> = [["opened", "Opened"], ["clicked", "Tapped"], ["not_opened", "Not opened"], ["all", "Everyone"]];
+
+/** Who a tracked send reached and what they did: opened (a rough guide; iPhones load the picture by themselves), tapped. */
+function SendPeople({ box, sendId }: { box: BoxId; sendId: string }) {
+  const [show, setShow] = useState("opened");
+  const { data, error } = useAdminData<{ people: BulkPersonRow[] }>(`/admin/mail/${box}/bulk/${sendId}/people?show=${show}`, [], { refreshMs: 30_000 });
+  return (
+    <div className="ml-people">
+      <div className="admin-range-tabs" role="group" aria-label="Show">
+        {SHOW.map(([k, l]) => <button key={k} type="button" className={`admin-range-tab${show === k ? " active" : ""}`} onClick={() => setShow(k)}>{l}</button>)}
+      </div>
+      {error && !data ? <div className="ml-hint ml-bad">Could not load them.</div> : null}
+      {data && data.people.length === 0 ? <div className="ml-hint">Nobody yet.</div> : null}
+      {data?.people.length ? (
+        <ul className="ml-people-list">
+          {data.people.map((p) => (
+            <li key={p.email}>
+              <span className="ml-people-who">
+                {p.userId ? <a href={`/admin/dashboard/users/${p.userId}`} target="_blank" rel="noopener">{p.name || p.email}</a> : (p.name || p.email)}
+                {p.name ? <span className="ml-hint"> {p.email}</span> : null}
+              </span>
+              <span className="ml-hint">
+                {p.status === "FAILED" ? `Failed: ${p.error ?? ""}` : p.status !== "SENT" ? "Not sent yet" : p.clickedAt ? `Tapped ${longWhen(p.clickedAt)}` : p.openedAt ? `Opened ${longWhen(p.openedAt)}${p.openCount > 1 ? ` · ${p.openCount} times` : ""}` : "Not opened"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

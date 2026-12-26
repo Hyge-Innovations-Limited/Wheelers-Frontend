@@ -18,7 +18,8 @@ export interface BulkFilter { role: "all" | "driver" | "rider"; papers?: string;
 export interface BulkSelection { filter: BulkFilter | null; picked: string[]; csv: string | null }
 export interface BulkPreview { count: number; tooMany: boolean; max: number; sample: Array<{ email: string; name: string | null; role: "driver" | "rider" | null }>; skippedCount: number; skipped: Array<{ line: number | null; value: string; reason: string }> }
 export interface PickPerson { email: string; name: string | null; isDriver: boolean }
-export interface BulkSend { id: string; subject: string; total: number; sent: number; failed: number; status: "SENDING" | "DONE" | "STOPPED"; pausedReason: string | null; nextAt: string; byName: string; createdAt: string; doneAt: string | null }
+export interface BulkSend { id: string; subject: string; total: number; sent: number; failed: number; status: "SENDING" | "DONE" | "STOPPED"; pausedReason: string | null; nextAt: string; byName: string; createdAt: string; doneAt: string | null; tracked?: boolean; opened?: number | null; clicked?: number | null }
+export interface BulkPersonRow { email: string; name: string | null; userId: string | null; status: string; error: string | null; sentAt: string | null; openedAt: string | null; openCount: number; clickedAt: string | null; clickCount: number }
 
 export async function mailPost<T>(path: string, body: unknown): Promise<T> {
   let res: Response;
