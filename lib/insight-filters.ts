@@ -10,12 +10,12 @@ import type { Bucket, InsightFilters, RideChannel } from "@/lib/admin-api";
  * operator can send, and so a KPI card can open the table behind its number
  * with the same filters applied.
  *
- *   range=today|7d|30d|90d|month   or   from=YYYY-MM-DD&to=YYYY-MM-DD (custom); none: defaultPresetFor the page
+ *   range=today|7d|30d|90d|month|all   or   from=YYYY-MM-DD&to=YYYY-MM-DD (custom); none: defaultPresetFor the page
  *   zone, channel, rideType, bucket
  *   tab, status, sort, dir, q      (the tables section)
  */
 
-export type Preset = "today" | "7d" | "30d" | "90d" | "month" | "custom";
+export type Preset = "today" | "7d" | "30d" | "90d" | "month" | "all" | "custom";
 
 export const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: "today", label: "Today" },
@@ -23,10 +23,14 @@ export const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: "30d", label: "30 days" },
   { value: "90d", label: "90 days" },
   { value: "month", label: "This month" },
+  { value: "all", label: "All time" },
   { value: "custom", label: "Custom" },
 ];
 
 const DAY_MS = 86_400_000;
+
+/** The first day with any data (the first user and the first ride, Lagos time): where All time starts. */
+export const FIRST_DATA_DAY = "2026-07-21";
 const isDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** Today in Lagos (UTC+1, no daylight saving), YYYY-MM-DD. */
@@ -48,6 +52,8 @@ export function rangeFor(preset: Exclude<Preset, "custom">, today = lagosToday()
       return { from: addDays(today, -89), to: today };
     case "month":
       return { from: `${today.slice(0, 8)}01`, to: today };
+    case "all":
+      return { from: FIRST_DATA_DAY, to: today };
     default:
       return { from: addDays(today, -29), to: today };
   }
