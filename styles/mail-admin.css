@@ -45,3 +45,28 @@
   .ml-frame { height: 420px; }
 }
 .ml-clip { flex: none; color: var(--adm-muted); align-self: center; }
+.ml-mode { margin-bottom: 14px; }
+.ml-pick-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-weight: 400; }
+.ml-pick-row select, .ml-inline input { height: 40px; padding: 0 10px; border: 1px solid var(--adm-line); border-radius: 10px; font: inherit; font-size: 15px; background: #fff; }
+.ml-inline { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ml-hint { font-size: 13px; color: var(--adm-muted); font-weight: 400; }
+.ml-bad { color: #8A1111; font-weight: 600; }
+.ml-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 999px; background: #F6F0E3; font-size: 13px; max-width: 100%; overflow-wrap: anywhere; }
+.ml-chip button { border: 0; background: transparent; font-size: 16px; line-height: 1; cursor: pointer; width: 28px; height: 28px; border-radius: 50%; }
+.ml-chip button:hover { background: #EBE3D2; }
+.ml-found { border: 1px solid var(--adm-line); border-radius: 10px; background: #fff; max-height: 240px; overflow-y: auto; }
+.ml-found-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--adm-line-soft); background: transparent; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ml-found-row:hover { background: #FBF7EE; }
+.ml-reach { padding: 12px 14px; border-radius: 10px; background: #F6F0E3; font-size: 14px; }
+.ml-reach strong { font-size: 18px; }
+.ml-skipped { margin-top: 6px; font-size: 13px; }
+.ml-skipped ul, .ml-failed { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--adm-muted); overflow-wrap: anywhere; }
+.ml-sends { border-bottom: 1px solid var(--adm-line); }
+.ml-sends-head { padding: 10px 14px 4px; font-size: 13px; font-weight: 700; color: var(--adm-muted); }
+.ml-send { padding: 10px 14px; border-bottom: 1px solid var(--adm-line-soft); display: flex; flex-direction: column; gap: 6px; }
+.ml-send:last-child { border-bottom: 0; }
+.ml-send-top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.ml-bar { height: 6px; border-radius: 3px; background: var(--adm-line-soft); overflow: hidden; }
+.ml-bar span { display: block; height: 100%; background: var(--adm-orange); }
+a.admin-badge { text-decoration: none; }
+.ml-field input[type=file] { padding: 8px; font-size: 14px; }

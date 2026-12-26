@@ -8,6 +8,7 @@ import {
   downloadFile, fileSize, fullWho, longWhen, mailPost, safeHtml, shortWhen, who,
   type BoxId, type Boxes, type Folder, type Message, type Thread, type ThreadList,
 } from "@/components/admin/mail/api";
+import { BulkCompose, BulkSends } from "@/components/admin/mail/bulk";
 import { adminMay, useAdminSession } from "@/lib/admin-session";
 import "../../../../../styles/mail-admin.css";
 
@@ -24,6 +25,7 @@ export default function MailPage() {
   const [from, setFrom] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
+  const [many, setMany] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   useEffect(() => {
     const next = typed.trim();
@@ -91,6 +93,7 @@ export default function MailPage() {
       {current.error ? <div className="ml-note bad">{current.error}</div> : (
         <div className={`ml-cols${reading ? " reading" : ""}`}>
           <div className="ml-list">
+            {folder === "sent" ? <BulkSends key={current.id} box={current.id} onNote={(text, bad) => setNote({ text, bad })} /> : null}
             {list.error && !list.data ? <ErrorState error={list.error} onRetry={list.refresh} /> : null}
             {!list.data && list.loading ? <Spinner label="Loading" /> : null}
             {list.data && list.data.threads.length === 0 ? <EmptyState>{q ? "Nothing matches." : "Nothing here."}</EmptyState> : null}
@@ -117,7 +120,17 @@ export default function MailPage() {
 
           <div className="ml-read">
             {composing ? (
-              <Compose box={current.id} address={current.address} onBack={() => setComposing(false)} onSent={(to) => { setComposing(false); done(`Sent to ${to.join(", ")}.`); }} />
+              <>
+                <div className="admin-range-tabs ml-mode" role="group" aria-label="Write to">
+                  <button type="button" className={`admin-range-tab${!many ? " active" : ""}`} onClick={() => setMany(false)}>One email</button>
+                  <button type="button" className={`admin-range-tab${many ? " active" : ""}`} onClick={() => setMany(true)}>Many people</button>
+                </div>
+                {many ? (
+                  <BulkCompose box={current.id} address={current.address} onBack={() => setComposing(false)} onSent={(total) => { setComposing(false); setFolder("sent"); setFrom(0); done(`Sending to ${total.toLocaleString("en")} ${total === 1 ? "person" : "people"}. You can follow it in Sent.`); }} />
+                ) : (
+                  <Compose box={current.id} address={current.address} onBack={() => setComposing(false)} onSent={(to) => { setComposing(false); done(`Sent to ${to.join(", ")}.`); }} />
+                )}
+              </>
             ) : !open ? (
               <EmptyState>Pick a conversation.</EmptyState>
             ) : thread.error && !thread.data ? (
@@ -153,6 +166,11 @@ function MessageView({ box, m, onFail }: { box: BoxId; m: Message; onFail: (text
     <div className="ml-msg">
       <div className="ml-msg-head">
         <strong>{m.from.map(fullWho).join(", ") || "Unknown"}</strong>
+        {m.account ? (
+          m.account.userId
+            ? <a className={`admin-badge ${m.account.role === "driver" ? "blue" : "green"}`} href={`/admin/dashboard/users/${m.account.userId}`} target="_blank" rel="noopener">{m.account.role === "driver" ? "Driver" : "Rider"}{m.account.name ? ` · ${m.account.name}` : ""}</a>
+            : <span className={`admin-badge ${m.account.role === "driver" ? "blue" : "green"}`}>{m.account.role === "driver" ? "Driver" : "Rider"}{m.account.name ? ` · ${m.account.name}` : ""}</span>
+        ) : null}
         {m.mine ? <span className="admin-badge gray">{m.sentBy && m.sentBy !== "api-key" ? `Sent by ${m.sentBy}` : "Sent"}</span> : null}
         <span className="ml-when">{longWhen(m.date)}</span>
       </div>
