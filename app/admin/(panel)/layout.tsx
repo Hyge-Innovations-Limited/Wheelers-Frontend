@@ -124,6 +124,13 @@ function Icon({ name }: { name: string }) {
           <path d="M12 8c-1.5-3.5-5.5-4-5.5-1.5S10 8 12 8zM12 8c1.5-3.5 5.5-4 5.5-1.5S14 8 12 8z" />
         </svg>
       );
+    case "mail":
+      return (
+        <svg {...props}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M3 7l9 6 9-6" />
+        </svg>
+      );
     case "logout":
       return (
         <svg {...props}>
@@ -160,6 +167,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts", needs: "alerts" },
   { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
+  { href: "/admin/dashboard/mail", label: "Mail", icon: "mail", needs: "mail" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "activity", needs: "activity" },
   { href: "/admin/dashboard/usage", label: "Usage", icon: "activity", needs: "usage-health" },
   { href: "/admin/dashboard/health", label: "Health", icon: "health", needs: "usage-health" },
@@ -167,14 +175,15 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: ACCOUNT_PAGE, label: "Account", icon: "team" },
 ];
 
-// Feed, Stellar, Usage and Health, Activity, Alerts and the Studio are not shown at all to an
+// Feed, Stellar, Usage and Health, Activity, Alerts, the Studio and Mail are not shown at all to an
 // admin without them; Trip recordings and Users stay in the menu and ask for access on the page
 // (Timi, 10 Dec 2026).
-const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio", "crypto-kyc"];
+const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio", "crypto-kyc", "mail"];
 
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [
   { href: "/admin/dashboard/support", label: "Inbox", icon: "activity", badge: "support" },
+  { href: "/admin/dashboard/mail", label: "Mail", icon: "mail", needs: "mail" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "alerts" },
   { href: "/admin/desk", label: "People & trips", icon: "riders" },
   { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
