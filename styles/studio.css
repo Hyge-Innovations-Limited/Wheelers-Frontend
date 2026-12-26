@@ -46,6 +46,7 @@
 .studio-nofilter { margin: 16px 0 14px; color: var(--st-muted); }
 .studio-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .studio-chip { border: 1px solid var(--st-line); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--st-ink); font-family: inherit; }
+.studio-chip.on { background: var(--st-ink); border-color: var(--st-ink); color: #fff; }
 .studio-chip span { color: var(--st-muted); margin-left: 4px; }
 .studio-chip:hover { background: #f2f2ee; }
 

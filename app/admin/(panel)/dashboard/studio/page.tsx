@@ -11,7 +11,7 @@ import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { adminMay, useAdminSession } from "@/lib/admin-session";
 import { EmptyState, Spinner } from "@/components/admin/ui";
 import { applyFilters, NO_FILTERS, pickOf, togglePick, type Filtered, type Level, type StudioFilters } from "@/lib/studio/filters";
-import { useStudioDataset } from "@/lib/studio/source";
+import { useStudioDataset, type StudioSpan } from "@/lib/studio/source";
 import type { StudioDataset } from "@/lib/studio/schema";
 import { Chips, FilterBar } from "@/components/admin/studio/parts";
 import { DemandSupply, Drivers, OffersChoice, Overview, RiderPricing } from "@/components/admin/studio/tabs-a";
@@ -45,11 +45,19 @@ export default function AnalyticsStudioPage() {
 }
 
 function Studio() {
-  const { data, loading, error, refresh } = useStudioDataset("live");
+  const [span, setSpan] = useState<StudioSpan>("30d");
+  const { data, loading, error, refresh } = useStudioDataset("live", span);
   return (
     <div className="studio">
       <header className="studio-head">
         <h1 className="studio-title">Wheelers Analytics Studio</h1>
+        <div className="studio-head-right" role="group" aria-label="Days loaded">
+          {([["30d", "30 days"], ["all", "All time"]] as const).map(([value, label]) => (
+            <button key={value} type="button" className={`studio-chip${span === value ? " on" : ""}`} aria-pressed={span === value} onClick={() => setSpan(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
       {error ? (
         <div className="studio-error">

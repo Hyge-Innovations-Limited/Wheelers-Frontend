@@ -6,6 +6,7 @@ import { BreakdownBars } from "@/components/admin/charts";
 import { Card, EmptyState, ErrorState, PageHeader, RefreshButton, Spinner, StatCard, StatGrid, TableWrap } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { adminDownload } from "@/lib/admin-api";
+import { FIRST_DATA_DAY } from "@/lib/insight-filters";
 
 /**
  * Data: where riders stop, and the data to work it out further.
@@ -153,6 +154,9 @@ export default function DataPage() {
           To
           <input type="date" value={to} min={from} onChange={(e) => { const day = e.target.value; if (!day) return; setTo(day); if (day < from) setFrom(day); }} className="admin-input" />
         </label>
+        <button type="button" className="admin-btn-ghost" onClick={() => { setFrom(FIRST_DATA_DAY); setTo(lagosDay(0)); }} disabled={from === FIRST_DATA_DAY && to === lagosDay(0)}>
+          All time
+        </button>
         <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#786F68" }}>
           Rides from
           <select value={channel} onChange={(e) => setChannel(e.target.value)} className="admin-input">
