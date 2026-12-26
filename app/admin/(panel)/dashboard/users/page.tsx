@@ -6,7 +6,7 @@ import { dateTime } from "@/lib/date-time";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AdminUserRow, PagedResponse } from "@/lib/admin-api";
-import { buildQuery } from "@/lib/admin-api";
+import { adminDownload, buildQuery } from "@/lib/admin-api";
 import {
   displayName,
   formatNaira,
@@ -54,8 +54,23 @@ const PAGE_SIZE = 25;
 
 function UsersDirectory() {
   // Without the "User IDs and details" switch (Team), the list has no IDs and a row does not open.
-  const { admin } = useAdminSession();
+  const { admin, isOwner } = useAdminSession();
   const canOpen = adminMay(admin, "user-details");
+  // Everyone's numbers and emails in one download (users, drivers and riders as three Excel files): owners only,
+  // as the server has it (GET /admin/insights/users-export).
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const download = async () => {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      await adminDownload("/admin/insights/users-export", "wheelers-users.zip");
+    } catch (error) {
+      setDownloadError(error instanceof Error ? error.message : "Download failed");
+    } finally {
+      setDownloading(false);
+    }
+  };
   const router = useRouter();
   const params = useSearchParams();
 
@@ -119,7 +134,17 @@ function UsersDirectory() {
             ? `${formatNumber(data.total)} ${role === "all" ? "people" : role === "driver" ? "drivers" : "riders"}`
             : "Everyone on Wheelers"
         }
+        actions={
+          isOwner ? (
+            <div className="admin-header-actions">
+              <button type="button" className="admin-btn-ghost" onClick={() => void download()} disabled={downloading}>
+                {downloading ? "Preparing download…" : "Download data"}
+              </button>
+            </div>
+          ) : undefined
+        }
       />
+      {downloadError ? <div className="admin-inline-error">{downloadError}</div> : null}
 
       {canOpen ? null : <AskAccess area="user-details" />}
 
