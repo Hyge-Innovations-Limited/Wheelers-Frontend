@@ -3,6 +3,8 @@ import { AdminApiError, adminFetch } from "@/lib/admin-api";
 /** The admin inbox: support@ and hello@ on our own mail server (api-gateway http/admin-mail.route.ts). */
 export type BoxId = "support" | "hello";
 export type Folder = "inbox" | "sent" | "junk" | "trash";
+/** A folder on the mail server, or Many: the sends to many people. */
+export type View = Folder | "many";
 export interface Person { name: string | null; email: string }
 export interface Box { id: BoxId; address: string; name: string; unread: number; error: string | null }
 export interface Boxes { boxes: Box[]; canSend: boolean; connected: boolean }
@@ -10,7 +12,7 @@ export interface ThreadRow { threadId: string; subject: string; from: Person[]; 
 export interface ThreadList { folder: Folder; total: number; from: number; pageSize: number; threads: ThreadRow[] }
 export interface Attachment { blobId: string; name: string; type: string; size: number }
 export interface Account { name: string | null; role: "driver" | "rider"; userId: string | null }
-export interface Message { id: string; from: Person[]; to: Person[]; cc: Person[]; date: string | null; mine: boolean; sentBy: string | null; account?: Account | null; seen: boolean; junk: boolean; trash: boolean; text: string | null; html: string | null; attachments: Attachment[] }
+export interface Message { id: string; from: Person[]; to: Person[]; cc: Person[]; date: string | null; mine: boolean; sentBy: string | null; account?: Account | null; bulk?: boolean; seen: boolean; junk: boolean; trash: boolean; text: string | null; html: string | null; attachments: Attachment[] }
 export interface Thread { threadId: string; subject: string; messages: Message[] }
 
 /** Sending to many people (each gets their own copy, sent in the background). */
@@ -19,7 +21,11 @@ export interface BulkSelection { filter: BulkFilter | null; picked: string[]; cs
 export interface BulkPreview { count: number; tooMany: boolean; max: number; sample: Array<{ email: string; name: string | null; role: "driver" | "rider" | null }>; skippedCount: number; skipped: Array<{ line: number | null; value: string; reason: string }> }
 export interface PickPerson { email: string; name: string | null; isDriver: boolean }
 export interface BulkSend { id: string; subject: string; total: number; sent: number; failed: number; status: "SENDING" | "DONE" | "STOPPED"; pausedReason: string | null; nextAt: string; byName: string; createdAt: string; doneAt: string | null; tracked?: boolean; opened?: number | null; clicked?: number | null }
-export interface BulkPersonRow { email: string; name: string | null; userId: string | null; status: string; error: string | null; sentAt: string | null; openedAt: string | null; openCount: number; clickedAt: string | null; clickCount: number }
+export interface BulkPersonRow { id: string; email: string; name: string | null; userId: string | null; status: string; error: string | null; sentAt: string | null; openedAt: string | null; openCount: number; clickedAt: string | null; clickCount: number }
+export interface BulkCounts { all: number; opened: number; clicked: number; notOpened: number; failed: number }
+export type BulkShow = "all" | "opened" | "clicked" | "not_opened" | "failed";
+export interface BulkPeople { show: BulkShow; q: string; counts: BulkCounts; people: BulkPersonRow[] }
+export interface BulkPerson { person: BulkPersonRow; sendId: string; tracked: boolean; copy: { subject: string; text: string; html: string }; threadId: string | null }
 
 export async function mailPost<T>(path: string, body: unknown): Promise<T> {
   let res: Response;

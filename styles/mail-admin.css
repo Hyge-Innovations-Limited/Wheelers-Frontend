@@ -76,3 +76,14 @@ a.admin-badge { text-decoration: none; }
 .ml-people-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-bottom: 1px solid var(--adm-line-soft); font-size: 13px; overflow-wrap: anywhere; }
 .ml-people-list li:last-child { border-bottom: 0; }
 .ml-people-who a { color: var(--adm-ink); font-weight: 600; }
+/* Many: sends to many people. */
+.ml-many-head { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--adm-line); }
+.ml-many-head > .admin-btn-ghost { align-self: flex-start; }
+.ml-many-head .ml-subject { white-space: normal; overflow-wrap: anywhere; }
+.ml-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ml-search-full { max-width: none; width: 100%; flex: none; }
+.ml-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.ml-stats > div { border: 1px solid var(--adm-line-soft); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.ml-stats strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ml-stats span { font-size: 13px; color: var(--adm-muted); }
+.ml-frame-short { height: 340px; }
