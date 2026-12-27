@@ -13,135 +13,201 @@ import "../../../styles/admin.css";
 
 type AdminUser = Partial<AdminSessionUser> & { username: string; name: string };
 
-function Icon({ name }: { name: string }) {
-  const props = {
-    width: 18,
-    height: 18,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
+// One line icon per menu item, all in the same 24px outline style.
+const ICONS: Record<string, React.ReactNode> = {
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1" />
+      <rect x="14" y="3" width="7" height="5" rx="1" />
+      <rect x="14" y="12" width="7" height="9" rx="1" />
+      <rect x="3" y="16" width="7" height="5" rx="1" />
+    </>
+  ),
+  map: (
+    <>
+      <path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z" />
+      <path d="M15 5.76v15" />
+      <path d="M9 3.24v15" />
+    </>
+  ),
+  users: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M8 2v2M16 2v2" />
+      <circle cx="12" cy="11" r="3" />
+      <path d="M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+  referrals: (
+    <>
+      <rect x="3" y="8" width="18" height="4" rx="1" />
+      <path d="M12 8v13" />
+      <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+      <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+    </>
+  ),
+  rides: (
+    <>
+      <path d="M19 17h2a1 1 0 0 0 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4a1 1 0 0 0 1 1h2" />
+      <circle cx="7" cy="17" r="2" />
+      <path d="M9 17h6" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  recordings: (
+    <>
+      <rect x="2" y="6" width="14" height="12" rx="2" />
+      <path d="M16 13l5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.75-.43L16 10.5" />
+    </>
+  ),
+  chats: (
+    <>
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+      <path d="M8 12h.01M12 12h.01M16 12h.01" />
+    </>
+  ),
+  fees: (
+    <>
+      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  data: (
+    <>
+      <ellipse cx="12" cy="5" rx="9" ry="3" />
+      <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+      <path d="M3 12a9 3 0 0 0 18 0" />
+    </>
+  ),
+  studio: (
+    <>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M18 17V9M13 17V5M8 17v-3" />
+    </>
+  ),
+  stellar: (
+    <>
+      <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" />
+      <path d="M19 3v4M17 5h4" />
+    </>
+  ),
+  group: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  drivers: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 14v7M10 12H3.5M14 12h6.5" />
+    </>
+  ),
+  verify: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
+      <path d="M9.5 12.5l1.8 1.8 3.6-3.8" />
+    </>
+  ),
+  feed: (
+    <>
+      <path d="M4 11a9 9 0 0 1 9 9" />
+      <path d="M4 4a16 16 0 0 1 16 16" />
+      <circle cx="5" cy="19" r="1" />
+    </>
+  ),
+  blog: (
+    <>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.4 2.6a1 1 0 0 1 3 3l-9 9a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z" />
+    </>
+  ),
+  alerts: (
+    <>
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </>
+  ),
+  support: (
+    <>
+      <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" />
+      <path d="M21 16v2a4 4 0 0 1-4 4h-5" />
+    </>
+  ),
+  inbox: (
+    <>
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  ),
+  campaigns: (
+    <>
+      <path d="M3 11l18-5v12L3 14v-3z" />
+      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+    </>
+  ),
+  activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+  usage: (
+    <>
+      <path d="M12 14l4-4" />
+      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    </>
+  ),
+  health: (
+    <>
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+      <path d="M3.5 12h4l2-3 3 6 2-3h6" />
+    </>
+  ),
+  team: (
+    <>
+      <circle cx="9" cy="7" r="4" />
+      <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+      <circle cx="18" cy="15" r="3" />
+      <path d="M21.7 16.4l-.9-.3M15.2 13.9l-.9-.3M16.6 18.7l.3-.9M19.1 12.2l.3-.9M19.6 18.7l-.4-1M16.8 12.3l-.4-1M14.3 16.6l1-.4M20.7 13.8l1-.4" />
+    </>
+  ),
+  account: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="10" r="3" />
+      <path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66" />
+    </>
+  ),
+  desk: (
+    <>
+      <circle cx="10" cy="7" r="4" />
+      <path d="M10.3 15H7a4 4 0 0 0-4 4v2" />
+      <circle cx="17" cy="17" r="3" />
+      <path d="M21 21l-1.9-1.9" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </>
+  ),
+};
 
-  switch (name) {
-    case "dashboard":
-      return (
-        <svg {...props}>
-          <rect x="3" y="3" width="7" height="9" rx="1" />
-          <rect x="14" y="3" width="7" height="5" rx="1" />
-          <rect x="14" y="12" width="7" height="9" rx="1" />
-          <rect x="3" y="16" width="7" height="5" rx="1" />
-        </svg>
-      );
-    case "drivers":
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          <path d="M21 21v-2a4 4 0 0 0-3-3.87" />
-        </svg>
-      );
-    case "riders":
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
-        </svg>
-      );
-    case "group":
-      return (
-        <svg {...props}>
-          <circle cx="9" cy="8" r="3.2" />
-          <circle cx="16.5" cy="9.5" r="2.6" />
-          <path d="M3.5 20v-1.6A3.9 3.9 0 0 1 7.4 14.5h3.2a3.9 3.9 0 0 1 3.9 3.9V20" />
-          <path d="M20.5 20v-1.4a3.2 3.2 0 0 0-2.6-3.1" />
-        </svg>
-      );
-    case "team":
-      return (
-        <svg {...props}>
-          <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
-          <path d="M9.5 12.5l1.8 1.8 3.6-3.8" />
-        </svg>
-      );
-    case "health":
-      return (
-        <svg {...props}>
-          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
-          <path d="M3.5 12h4l2-3 3 6 2-3h6" />
-        </svg>
-      );
-    case "stellar":
-      return (
-        <svg {...props}>
-          <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" />
-        </svg>
-      );
-    case "rides":
-      return (
-        <svg {...props}>
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-          <path d="M2 17l10 5 10-5" />
-          <path d="M2 12l10 5 10-5" />
-        </svg>
-      );
-    case "fees":
-      return (
-        <svg {...props}>
-          <rect x="2" y="6" width="20" height="12" rx="2" />
-          <circle cx="12" cy="12" r="2.5" />
-          <path d="M6 12h.01M18 12h.01" />
-        </svg>
-      );
-    case "activity":
-      return (
-        <svg {...props}>
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-        </svg>
-      );
-    case "alerts":
-      return (
-        <svg {...props}>
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-      );
-    case "map":
-      return (
-        <svg {...props}>
-          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-          <circle cx="12" cy="10" r="2.4" />
-        </svg>
-      );
-    case "referrals":
-      return (
-        <svg {...props}>
-          <rect x="3" y="8" width="18" height="13" rx="1.5" />
-          <path d="M12 8v13M3 12.5h18" />
-          <path d="M12 8c-1.5-3.5-5.5-4-5.5-1.5S10 8 12 8zM12 8c1.5-3.5 5.5-4 5.5-1.5S14 8 12 8z" />
-        </svg>
-      );
-    case "mail":
-      return (
-        <svg {...props}>
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <path d="M3 7l9 6 9-6" />
-        </svg>
-      );
-    case "logout":
-      return (
-        <svg {...props}>
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" y1="12" x2="9" y2="12" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+function Icon({ name }: { name: string }) {
+  const shape = ICONS[name];
+  if (!shape) return null;
+  return (
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {shape}
+    </svg>
+  );
 }
 
 // "Riders" is gone: it was only ever a top-10 leaderboard, and lives in the user
@@ -151,29 +217,29 @@ function Icon({ name }: { name: string }) {
 const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: boolean; blogOnly?: boolean; badge?: string; needs?: AdminSwitch }> = [
   { href: "/admin/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/admin/dashboard/live-map", label: "Live map", icon: "map" },
-  { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
+  { href: "/admin/dashboard/users", label: "Users", icon: "users", needs: "users" },
   { href: "/admin/dashboard/referrals", label: "Referrals", icon: "referrals" },
   { href: "/admin/dashboard/rides", label: "Rides", icon: "rides" },
-  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", needs: "trip-recordings" },
-  { href: "/admin/dashboard/chats", label: "Chats", icon: "activity", ownerOnly: true },
+  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "recordings", needs: "trip-recordings" },
+  { href: "/admin/dashboard/chats", label: "Chats", icon: "chats", ownerOnly: true },
   { href: "/admin/dashboard/fees", label: "Fees", icon: "fees" },
-  { href: "/admin/dashboard/data", label: "Data", icon: "rides" },
-  { href: "/admin/dashboard/studio", label: "Studio", icon: "dashboard", needs: "studio" },
+  { href: "/admin/dashboard/data", label: "Data", icon: "data" },
+  { href: "/admin/dashboard/studio", label: "Studio", icon: "studio", needs: "studio" },
   { href: "/admin/dashboard/stellar", label: "Stellar", icon: "stellar", needs: "stellar" },
   { href: "/admin/dashboard/group-rides", label: "Group rides", icon: "group" },
   { href: "/admin/dashboard/drivers", label: "Drivers", icon: "drivers" },
-  { href: "/admin/dashboard/crypto-kyc", label: "Crypto checks", icon: "team", needs: "crypto-kyc" },
-  { href: "/admin/dashboard/feed", label: "Feed", icon: "activity", needs: "feed" },
-  { href: "/admin/dashboard/blog", label: "Blog", icon: "activity", blogOnly: true },
+  { href: "/admin/dashboard/crypto-kyc", label: "Crypto checks", icon: "verify", needs: "crypto-kyc" },
+  { href: "/admin/dashboard/feed", label: "Feed", icon: "feed", needs: "feed" },
+  { href: "/admin/dashboard/blog", label: "Blog", icon: "blog", blogOnly: true },
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts", needs: "alerts" },
-  { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
+  { href: "/admin/dashboard/support", label: "Support", icon: "support", badge: "support" },
   { href: "/admin/dashboard/mail", label: "Mail", icon: "mail", needs: "mail" },
-  { href: "/admin/dashboard/campaigns", label: "Campaigns", icon: "alerts", needs: "campaigns" },
+  { href: "/admin/dashboard/campaigns", label: "Campaigns", icon: "campaigns", needs: "campaigns" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "activity", needs: "activity" },
-  { href: "/admin/dashboard/usage", label: "Usage", icon: "activity", needs: "usage-health" },
+  { href: "/admin/dashboard/usage", label: "Usage", icon: "usage", needs: "usage-health" },
   { href: "/admin/dashboard/health", label: "Health", icon: "health", needs: "usage-health" },
   { href: "/admin/dashboard/team", label: "Team", icon: "team", badge: "flags", ownerOnly: true },
-  { href: ACCOUNT_PAGE, label: "Account", icon: "team" },
+  { href: ACCOUNT_PAGE, label: "Account", icon: "account" },
 ];
 
 // Feed, Stellar, Usage and Health, Activity, Alerts, the Studio and Mail are not shown at all to an
@@ -183,14 +249,14 @@ const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "acti
 
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [
-  { href: "/admin/dashboard/support", label: "Inbox", icon: "activity", badge: "support" },
+  { href: "/admin/dashboard/support", label: "Inbox", icon: "inbox", badge: "support" },
   { href: "/admin/dashboard/mail", label: "Mail", icon: "mail", needs: "mail" },
-  { href: "/admin/dashboard/activity", label: "Activity", icon: "alerts" },
-  { href: "/admin/desk", label: "People & trips", icon: "riders" },
-  { href: "/admin/dashboard/users", label: "Users", icon: "riders", needs: "users" },
-  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "rides", needs: "trip-recordings" },
-  { href: "/admin/dashboard/chats", label: "Chats", icon: "activity" },
-  { href: ACCOUNT_PAGE, label: "Account", icon: "team" },
+  { href: "/admin/dashboard/activity", label: "Activity", icon: "activity" },
+  { href: "/admin/desk", label: "People & trips", icon: "desk" },
+  { href: "/admin/dashboard/users", label: "Users", icon: "users", needs: "users" },
+  { href: "/admin/dashboard/recordings", label: "Trip recordings", icon: "recordings", needs: "trip-recordings" },
+  { href: "/admin/dashboard/chats", label: "Chats", icon: "chats" },
+  { href: ACCOUNT_PAGE, label: "Account", icon: "account" },
 ];
 
 export default function AdminPanelLayout({
