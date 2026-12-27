@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Masked sign-up exports (scripts/export-evidence.mjs)
+evidence/
+# Synthetic training rows (scripts/make-synthetic-waitlist.mjs), never evidence
+synthetic/
