@@ -168,6 +168,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
   { href: "/admin/dashboard/alerts", label: "Alerts", icon: "alerts", badge: "alerts", needs: "alerts" },
   { href: "/admin/dashboard/support", label: "Support", icon: "activity", badge: "support" },
   { href: "/admin/dashboard/mail", label: "Mail", icon: "mail", needs: "mail" },
+  { href: "/admin/dashboard/campaigns", label: "Campaigns", icon: "alerts", needs: "campaigns" },
   { href: "/admin/dashboard/activity", label: "Activity", icon: "activity", needs: "activity" },
   { href: "/admin/dashboard/usage", label: "Usage", icon: "activity", needs: "usage-health" },
   { href: "/admin/dashboard/health", label: "Health", icon: "health", needs: "usage-health" },
@@ -178,7 +179,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: string; ownerOnly?: 
 // Feed, Stellar, Usage and Health, Activity, Alerts, the Studio and Mail are not shown at all to an
 // admin without them; Trip recordings and Users stay in the menu and ask for access on the page
 // (Timi, 10 Dec 2026).
-const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio", "crypto-kyc", "mail"];
+const HIDDEN_WHEN_OFF: AdminSwitch[] = ["feed", "stellar", "usage-health", "activity", "alerts", "studio", "crypto-kyc", "mail", "campaigns"];
 
 // The support desk's own sidebar: the inbox, what people tried in the app, and the look-ups.
 const SUPPORT_NAV: typeof NAV_ITEMS = [
