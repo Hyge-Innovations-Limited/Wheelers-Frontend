@@ -110,6 +110,8 @@ export default function LiveMapPage() {
   const [search, setSearch] = useState("");
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
+  // A lone ride opens by itself; once closed by hand it stays closed until tapped again.
+  const [loneRideClosed, setLoneRideClosed] = useState(false);
   const [focus, setFocus] = useState<MapFocus | null>(null);
 
   const [trailMinutes, setTrailMinutes] = useState(60);
@@ -242,6 +244,19 @@ export default function LiveMapPage() {
     },
     [rides, focusOn],
   );
+
+  const rideOpen = (id: string) => id === selectedRideId || (rides.length === 1 && selectedRideId === null && !loneRideClosed);
+
+  // Tap a ride's card to open it, tap it again to close it.
+  const toggleRide = (id: string) => {
+    if (rideOpen(id)) {
+      setSelectedRideId(null);
+      setLoneRideClosed(true);
+      return;
+    }
+    setLoneRideClosed(false);
+    selectRide(id);
+  };
 
   async function handleNudge(driverId: string, name: string, rideId: string | null) {
     setBusyKey(`nudge:${driverId}`);
@@ -429,9 +444,9 @@ export default function LiveMapPage() {
                   <RideCard
                     key={ride.id}
                     ride={ride}
-                    open={ride.id === selectedRideId || rides.length === 1}
+                    open={rideOpen(ride.id)}
                     busyKey={busyKey}
-                    onToggle={() => selectRide(ride.id)}
+                    onToggle={() => toggleRide(ride.id)}
                     onShowDriver={selectDriver}
                     onNudge={(candidate) => void handleNudge(candidate.id, candidate.name, ride.id)}
                     onLogCall={(candidate, outcome) => void handleLogCall(candidate.id, candidate.name, outcome, ride.id)}
@@ -660,7 +675,7 @@ function RideCard({
 
   return (
     <div className={`lm-ride-card${open ? " open" : ""}`}>
-      <button type="button" className="lm-ride-head" onClick={onToggle}>
+      <button type="button" className="lm-ride-head" onClick={onToggle} aria-expanded={open}>
         {ride.scheduledFor ? (
           <span className="lm-ride-wait lm-ride-wait--scheduled" title="Ride for later: pickup time">
             Scheduled · {pickupWhen(ride.scheduledFor)}
