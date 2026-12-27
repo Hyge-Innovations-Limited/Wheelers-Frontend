@@ -1753,6 +1753,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.lm-ride-wait--scheduled { max-width: 96px; background: #c62828; line-height: 1.3; white-space: normal; }
 .lm-ride-route { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lm-ride-from { font-size: 13.5px; font-weight: 700; color: var(--adm-ink); line-height: 1.35; }
 .lm-ride-to   { font-size: 12px; color: var(--adm-muted); line-height: 1.4; }

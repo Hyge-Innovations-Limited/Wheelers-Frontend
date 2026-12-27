@@ -301,18 +301,29 @@ export default function UserDetailPage({ params }: { params: Promise<{ userId: s
                 <thead>
                   <tr>
                     <th>When</th>
-                    <th>Event</th>
-                    <th>Source</th>
-                    <th>Ride</th>
+                    <th>What happened</th>
+                    <th>Where</th>
+                    <th>Trip</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.activity.items.map((a) => (
                     <tr key={a.id}>
                       <td title={formatDateTime(a.occurredAt)}>{formatWhen(a.occurredAt)}</td>
-                      <td>{humanise(a.eventType)}</td>
-                      <td>{humanise(a.source)}</td>
-                      <td className="mono">{a.rideId ? `${a.rideId.slice(0, 8)}…` : "—"}</td>
+                      <td>
+                        <div>
+                          <strong>{a.what ?? humanise(a.eventType)}</strong>
+                          {a.ok === false ? (
+                            <span className={`admin-badge ${a.ourFault ? "red" : "orange"}`} style={{ marginLeft: 8 }}>
+                              {a.ourFault ? "Failed · our fault" : "Failed"}
+                            </span>
+                          ) : null}
+                        </div>
+                        {a.message ? <div className="act-message">{a.message}</div> : null}
+                        <div className="act-tech">{a.technical ?? a.eventType}</div>
+                      </td>
+                      <td>{a.where ?? humanise(a.source)}</td>
+                      <td>{a.rideId ? <Link href={`/admin/dashboard/rides/${a.rideId}`}>Open trip</Link> : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

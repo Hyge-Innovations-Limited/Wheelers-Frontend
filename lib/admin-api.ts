@@ -325,6 +325,10 @@ export interface AdminUserDetail {
     items: Array<{
       id: string; eventType: string; source: string; rideId: string | null;
       metadata: unknown; occurredAt: string;
+      /** In words (newer backend): what happened, and for a refusal the sentence the person saw. */
+      what?: string; ok?: boolean; message?: string | null; ourFault?: boolean; where?: string;
+      /** The raw event name and request. */
+      technical?: string;
     }>;
     nextCursor: string | null;
   };
@@ -556,6 +560,8 @@ export interface DispatchRide {
   distanceKm: number | null;
   bidCount: number;
   waitingSeconds: number;
+  /** A ride for later still looking for a driver: its pickup time. Null or absent (older backend): a ride for now. */
+  scheduledFor?: string | null;
   nearest: DispatchCandidate[];
 }
 

@@ -69,6 +69,20 @@ function waited(seconds: number): string {
   return `${Math.floor(seconds / 60)} min`;
 }
 
+/** A ride for later's pickup, Lagos time: "Sat 9:30 AM". */
+function pickupWhen(iso: string): string {
+  return new Date(iso).toLocaleString("en-NG", { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+}
+
+/** Rides for now first (someone is waiting), oldest first as the server sends them; then rides for later by pickup. */
+function dispatchOrder(rides: DispatchRide[]): DispatchRide[] {
+  const now = rides.filter((ride) => !ride.scheduledFor);
+  const later = rides
+    .filter((ride) => ride.scheduledFor)
+    .sort((a, b) => Date.parse(a.scheduledFor as string) - Date.parse(b.scheduledFor as string));
+  return [...now, ...later];
+}
+
 function describeContact(contact: DispatchContactRow): string {
   const what =
     contact.kind === "nudge"
@@ -119,7 +133,7 @@ export default function LiveMapPage() {
       const [drivers, dispatch] = await Promise.all([fetchLiveDrivers(), fetchDispatch()]);
       if (requestId !== requestRef.current) return;
       setLive(drivers);
-      setRides(dispatch.rides);
+      setRides(dispatchOrder(dispatch.rides));
       setError(null);
     } catch (loadError) {
       if (requestId !== requestRef.current) return;
@@ -647,7 +661,13 @@ function RideCard({
   return (
     <div className={`lm-ride-card${open ? " open" : ""}`}>
       <button type="button" className="lm-ride-head" onClick={onToggle}>
-        <span className="lm-ride-wait">{waited(ride.waitingSeconds)}</span>
+        {ride.scheduledFor ? (
+          <span className="lm-ride-wait lm-ride-wait--scheduled" title="Ride for later: pickup time">
+            Scheduled · {pickupWhen(ride.scheduledFor)}
+          </span>
+        ) : (
+          <span className="lm-ride-wait">{waited(ride.waitingSeconds)}</span>
+        )}
         <span className="lm-ride-route">
           <span className="lm-ride-from">{ride.pickupAddress}</span>
           <span className="lm-ride-to">to {ride.destAddress}</span>
