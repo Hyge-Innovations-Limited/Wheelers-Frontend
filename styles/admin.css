@@ -1822,6 +1822,7 @@
 }
 .admin-filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .admin-filter-period { font-size: 13px; font-weight: 600; color: var(--adm-muted); }
+.admin-filter-label { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--adm-muted); }
 .admin-date-range { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--adm-muted); }
 .admin-date-input {
   padding: 7px 10px;
