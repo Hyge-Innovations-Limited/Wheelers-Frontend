@@ -215,6 +215,8 @@ export interface AdminUserRow {
   ridesCancelled: number;
   totalSpentNgn: string;
   lastRideAt: string | null;
+  /** The code they joined with and its owner; null when no code. Absent on an older server. referrerId is null without the user-details switch. */
+  referredBy?: { code: string; referrerId: string | null; referrerName: string | null } | null;
 }
 
 export interface PagedResponse<T> {

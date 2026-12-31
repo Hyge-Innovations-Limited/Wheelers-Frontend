@@ -182,6 +182,8 @@ function UsersDirectory() {
   });
   // The documents tabs are for drivers only.
   const papersOn = role === "driver" ? papers : "all";
+  // Who brought them in (Timi, 31 Dec 2026): "" anyone, "none" no code, "any" with a code, else one code.
+  const [referrer, setReferrer] = useState(params.get("ref") ?? "");
 
   // Searching or refiltering should start from page one, not page seven.
   const filterKey = buildQuery({
@@ -190,6 +192,7 @@ function UsersDirectory() {
     q: query,
     device: device || undefined,
     papers: papersOn === "all" ? undefined : papersOn,
+    ref: referrer || undefined,
     date: dateField === "joined" ? undefined : dateField,
     range: range === "all" ? undefined : range,
     from: range === "custom" ? customFrom || undefined : undefined,
@@ -213,10 +216,32 @@ function UsersDirectory() {
 
   const dateBounds = useMemo(() => userDateBounds(range, customFrom, customTo), [range, customFrom, customTo]);
 
-  const dateMatched = useMemo(() => {
+  const inDates = useMemo(() => {
     if (!allUsers) return null;
     return allUsers.filter((u) => matchesUserDate(u, dateField, dateBounds));
   }, [allUsers, dateField, dateBounds]);
+
+  // Each code people joined with, with its owner and how many joined with it (in the date range above).
+  const referrers = useMemo(() => {
+    const byCode = new Map<string, { code: string; name: string | null; count: number }>();
+    for (const u of inDates ?? []) {
+      const r = u.referredBy;
+      if (!r) continue;
+      const seen = byCode.get(r.code);
+      if (seen) seen.count += 1;
+      else byCode.set(r.code, { code: r.code, name: r.referrerName, count: 1 });
+    }
+    return [...byCode.values()].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  }, [inDates]);
+  const withCode = useMemo(() => (inDates ?? []).filter((u) => u.referredBy).length, [inDates]);
+
+  const dateMatched = useMemo(() => {
+    if (!inDates) return null;
+    if (!referrer) return inDates;
+    if (referrer === "none") return inDates.filter((u) => !u.referredBy);
+    if (referrer === "any") return inDates.filter((u) => u.referredBy);
+    return inDates.filter((u) => u.referredBy?.code === referrer);
+  }, [inDates, referrer]);
 
   const paperCounts = useMemo(() => {
     if (!dateMatched || role !== "driver") return undefined;
@@ -316,6 +341,19 @@ function UsersDirectory() {
             </option>
           ))}
         </select>
+        <select className="admin-select" value={referrer} onChange={(e) => setReferrer(e.target.value)} aria-label="Referred by">
+          <option value="">Referred by: anyone</option>
+          <option value="any">With a code ({formatNumber(withCode)})</option>
+          <option value="none">No code</option>
+          {referrer && referrer !== "any" && referrer !== "none" && !referrers.some((r) => r.code === referrer) ? (
+            <option value={referrer}>{referrer} (0)</option>
+          ) : null}
+          {referrers.map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.name ? `${r.name} · ${r.code}` : r.code} ({formatNumber(r.count)})
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="admin-toolbar">
@@ -396,7 +434,9 @@ function UsersDirectory() {
         <EmptyState>
           {query
             ? `No users match “${query}”.`
-            : range !== "all"
+            : referrer
+              ? "Nobody here with that code."
+              : range !== "all"
               ? "No users in this date and time range."
               : papersOn !== "all"
                 ? "No drivers here."
@@ -429,6 +469,7 @@ function UsersDirectory() {
                     </button>
                   </th>
                   {role === "driver" ? <th>Papers sent</th> : null}
+                  <th>Referred by</th>
                   <th>
                     <button
                       type="button"
@@ -517,6 +558,20 @@ function UsersDirectory() {
                     <td className="num">{formatNaira(u.walletBalanceNgn)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{dateTime(u.createdAt)}</td>
                     {role === "driver" ? <td style={{ whiteSpace: "nowrap" }}>{u.driverPapersSentAt ? dateTime(u.driverPapersSentAt) : "Not sent"}</td> : null}
+                    <td>
+                      {u.referredBy ? (
+                        <span className="admin-stack">
+                          {canOpen && u.referredBy.referrerId && u.referredBy.referrerName !== "Wheelers" ? (
+                            <Link href={`/admin/dashboard/referrals/${u.referredBy.referrerId}`}>{u.referredBy.referrerName ?? "—"}</Link>
+                          ) : (
+                            <span>{u.referredBy.referrerName ?? "—"}</span>
+                          )}
+                          <em>{u.referredBy.code}</em>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td style={{ whiteSpace: "nowrap" }}>{u.lastRideAt ? dateTime(u.lastRideAt) : "—"}</td>
                   </tr>
                 ))}
