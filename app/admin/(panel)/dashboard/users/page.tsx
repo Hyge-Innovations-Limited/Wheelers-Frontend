@@ -56,6 +56,15 @@ const PAPERS_LABEL: Record<PaperTab, string> = {
 };
 type UsersPage = PagedResponse<AdminUserRow> & { papers?: Record<PaperTab, number> };
 
+/** Signed up to drive, then went to the rider side: still a driver ("went") or moved to a rider since ("moved"). */
+type ToRide = "" | "any" | "went" | "moved";
+function toRideOf(row: AdminUserRow): "went" | "moved" | null {
+  const r = row.driveToRide;
+  if (!r) return null;
+  if (row.isDriver) return r.wentAt ? "went" : null;
+  return r.movedAt ? "moved" : null;
+}
+
 const PAGE_SIZE = 25;
 
 function papersOf(row: AdminUserRow): PaperTab {
@@ -184,6 +193,12 @@ function UsersDirectory() {
   const papersOn = role === "driver" ? papers : "all";
   // Who brought them in (Timi, 31 Dec 2026): "" anyone, "none" no code, "any" with a code, else one code.
   const [referrer, setReferrer] = useState(params.get("ref") ?? "");
+  // Signed up to drive, then went to the rider side (Timi, 31 Dec 2026): "" anyone, "any" all of them,
+  // "went" still drivers, "moved" moved to riders since.
+  const [toRide, setToRide] = useState<ToRide>(() => {
+    const raw = params.get("ride");
+    return raw === "any" || raw === "went" || raw === "moved" ? raw : "";
+  });
 
   // Searching or refiltering should start from page one, not page seven.
   const filterKey = buildQuery({
@@ -193,6 +208,7 @@ function UsersDirectory() {
     device: device || undefined,
     papers: papersOn === "all" ? undefined : papersOn,
     ref: referrer || undefined,
+    ride: toRide || undefined,
     date: dateField === "joined" ? undefined : dateField,
     range: range === "all" ? undefined : range,
     from: range === "custom" ? customFrom || undefined : undefined,
@@ -235,13 +251,25 @@ function UsersDirectory() {
   }, [inDates]);
   const withCode = useMemo(() => (inDates ?? []).filter((u) => u.referredBy).length, [inDates]);
 
+  const toRideCounts = useMemo(() => {
+    const counts: Record<Exclude<ToRide, "">, number> = { any: 0, went: 0, moved: 0 };
+    for (const u of inDates ?? []) {
+      const kind = toRideOf(u);
+      if (!kind) continue;
+      counts.any += 1;
+      counts[kind] += 1;
+    }
+    return counts;
+  }, [inDates]);
+
   const dateMatched = useMemo(() => {
     if (!inDates) return null;
-    if (!referrer) return inDates;
-    if (referrer === "none") return inDates.filter((u) => !u.referredBy);
-    if (referrer === "any") return inDates.filter((u) => u.referredBy);
-    return inDates.filter((u) => u.referredBy?.code === referrer);
-  }, [inDates, referrer]);
+    const byRide = !toRide ? inDates : inDates.filter((u) => (toRide === "any" ? toRideOf(u) !== null : toRideOf(u) === toRide));
+    if (!referrer) return byRide;
+    if (referrer === "none") return byRide.filter((u) => !u.referredBy);
+    if (referrer === "any") return byRide.filter((u) => u.referredBy);
+    return byRide.filter((u) => u.referredBy?.code === referrer);
+  }, [inDates, referrer, toRide]);
 
   const paperCounts = useMemo(() => {
     if (!dateMatched || role !== "driver") return undefined;
@@ -354,6 +382,12 @@ function UsersDirectory() {
             </option>
           ))}
         </select>
+        <select className="admin-select" value={toRide} onChange={(e) => setToRide(e.target.value as ToRide)} aria-label="Went to Ride">
+          <option value="">Drive to Ride: anyone</option>
+          <option value="any">Went to Ride, all ({formatNumber(toRideCounts.any)})</option>
+          <option value="went">Went to Ride, still drivers ({formatNumber(toRideCounts.went)})</option>
+          <option value="moved">Moved to riders ({formatNumber(toRideCounts.moved)})</option>
+        </select>
       </div>
 
       <div className="admin-toolbar">
@@ -434,7 +468,9 @@ function UsersDirectory() {
         <EmptyState>
           {query
             ? `No users match “${query}”.`
-            : referrer
+            : toRide
+              ? "Nobody here who went from Drive to Ride."
+              : referrer
               ? "Nobody here with that code."
               : range !== "all"
               ? "No users in this date and time range."
@@ -520,10 +556,22 @@ function UsersDirectory() {
                         <span className="admin-stack">
                           <span className={statusBadgeClass(u.driverStatus)}>{humanise(u.driverStatus)}</span>
                           <em>{driverVerificationWords(u.driverKycStatus)}</em>
+                          {toRideOf(u) === "went" && u.driveToRide?.wentAt ? (
+                            <em className="admin-to-ride" title={`First signed in on the rider side ${dateTime(u.driveToRide.wentAt)}`}>
+                              Went to Ride
+                            </em>
+                          ) : null}
                         </span>
                       ) : (
-                        <span className={statusBadgeClass(u.riderKycStatus === "VERIFIED" ? "VERIFIED" : "")}>
-                          {u.riderKycStatus === "VERIFIED" ? "Verified rider" : "Rider"}
+                        <span className="admin-stack">
+                          <span className={statusBadgeClass(u.riderKycStatus === "VERIFIED" ? "VERIFIED" : "")}>
+                            {u.riderKycStatus === "VERIFIED" ? "Verified rider" : "Rider"}
+                          </span>
+                          {toRideOf(u) === "moved" && u.driveToRide?.movedAt ? (
+                            <em className="admin-to-ride" title={`Signed up to drive; moved to a rider ${dateTime(u.driveToRide.movedAt)}`}>
+                              Moved from Drive
+                            </em>
+                          ) : null}
                         </span>
                       )}
                     </td>

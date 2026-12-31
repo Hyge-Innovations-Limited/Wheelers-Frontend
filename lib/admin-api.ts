@@ -149,6 +149,8 @@ export interface OverviewResponse {
   drivers: {
     total: number; approved: number; online: number; onRide: number;
     new30d: number; pendingKyc: number;
+    /** Signed up to drive, then went to the rider side (31 Dec 2026). Older servers: absent. */
+    wentToRide?: { stillDrivers: number; movedToRiders: number; booked: number };
   };
   rides: {
     attempted: number; neverMatched: number; neverMatched30d: number; matchRate: number;
@@ -217,6 +219,11 @@ export interface AdminUserRow {
   lastRideAt: string | null;
   /** The code they joined with and its owner; null when no code. Absent on an older server. referrerId is null without the user-details switch. */
   referredBy?: { code: string; referrerId: string | null; referrerName: string | null } | null;
+  /**
+   * Signed up to drive, then went to the rider side (Timi, 31 Dec 2026): wentAt their first rider sign-in after,
+   * movedAt when the account was moved to a rider. Null for everyone else; absent from older servers.
+   */
+  driveToRide?: { wentAt: string | null; movedAt: string | null } | null;
 }
 
 export interface PagedResponse<T> {

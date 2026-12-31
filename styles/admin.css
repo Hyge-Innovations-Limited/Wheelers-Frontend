@@ -1079,6 +1079,8 @@
 
 .admin-stack { display: flex; flex-direction: column; gap: 2px; }
 .admin-stack em { font-style: normal; font-size: 11.5px; color: var(--adm-muted); }
+/* Signed up to drive, then went to the rider side (Users list). */
+.admin-stack em.admin-to-ride { color: var(--adm-orange); font-weight: 600; }
 
 .admin-sub { display: block; font-style: normal; font-size: 11.5px; color: var(--adm-muted); }
 

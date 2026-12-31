@@ -722,6 +722,15 @@ function DashboardBody() {
               hint={`${formatNumber(o.drivers.onRide)} on a trip`}
               tone="green"
             />
+            {o.drivers.wentToRide ? (
+              // Signed up to drive, then went to the rider side (Timi, 31 Dec 2026: "we don't know they converted").
+              <StatCard
+                label="Drivers who went to Ride"
+                value={formatNumber(o.drivers.wentToRide.stillDrivers + o.drivers.wentToRide.movedToRiders)}
+                hint={`${formatNumber(o.drivers.wentToRide.stillDrivers)} still drivers · ${formatNumber(o.drivers.wentToRide.movedToRiders)} moved to riders · ${formatNumber(o.drivers.wentToRide.booked)} booked`}
+                href="/admin/dashboard/users?ride=any"
+              />
+            ) : null}
           </StatGrid>
 
 
