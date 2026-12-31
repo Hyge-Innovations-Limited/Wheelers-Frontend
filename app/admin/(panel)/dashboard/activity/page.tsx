@@ -45,7 +45,11 @@ interface Probe { at: string; method: string | null; path: string | null; ip: st
 interface Feed {
   range?: { from: string; to: string };
   probes?: { count: number; addresses: number; paths: Counted[]; fromWhere: Counted[]; recent: Probe[] };
-  summary: { failed: number; people: number; ourFault: number; top: Problem[] };
+  /** null for an admin not on ADMIN_ACTIVITY_FULL (server: admin/activity-numbers.ts). */
+  summary: { failed: number; people: number; ourFault: number; top: Problem[] } | null;
+  /** Only for those admins: no failed rows, no counts, just each problem and how many people hit it. */
+  limited?: boolean;
+  problems?: Array<{ action: string; message: string; people: number }>;
   rows: Row[];
   hasMore: boolean;
   nextBefore: string | null;
@@ -212,6 +216,8 @@ export default function ActivityPage() {
 
   const summary = feed.data?.summary;
   const probes = feed.data?.probes;
+  // Everyone but Timi and Ike (Timi, 31 Dec 2026): the server sends no failed rows and no figures, only what worked.
+  const limited = feed.data?.limited === true;
 
   return (
     <div className="act-page">
@@ -255,6 +261,22 @@ export default function ActivityPage() {
                 <span className="act-strong">{people(problem.people)}</span>
                 <span className="act-sub">{times(problem.count)}</span>
                 {problem.ours ? <Badge className="admin-badge red">Our fault</Badge> : null}
+              </div>
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
+      {limited && feed.data?.problems && feed.data.problems.length > 0 ? (
+        <Card title={`Hitting the most people, ${range.label}`}>
+          {feed.data.problems.map((problem) => (
+            <div className="act-problem" key={`${problem.action}|${problem.message}`}>
+              <div className="act-problem-text">
+                <div className="act-strong">{problem.action}</div>
+                <div className="act-message">{problem.message}</div>
+              </div>
+              <div className="act-problem-count">
+                <span className="act-strong">{people(problem.people)}</span>
               </div>
             </div>
           ))}
@@ -307,15 +329,17 @@ export default function ActivityPage() {
       ) : null}
 
       <div className="act-toolbar">
-        <FilterTabs<Outcome>
-          options={[
-            { value: "failed", label: "Failed", count: summary?.failed },
-            { value: "ok", label: "Worked" },
-            { value: "all", label: "Everything" },
-          ]}
-          value={outcome}
-          onChange={setOutcome}
-        />
+        {limited ? null : (
+          <FilterTabs<Outcome>
+            options={[
+              { value: "failed", label: "Failed", count: summary?.failed },
+              { value: "ok", label: "Worked" },
+              { value: "all", label: "Everything" },
+            ]}
+            value={outcome}
+            onChange={setOutcome}
+          />
+        )}
         <div className="act-search">
           <SearchInput value={query} onChange={setQuery} placeholder="Name, phone number or words from the message" />
         </div>
@@ -328,7 +352,7 @@ export default function ActivityPage() {
         <EmptyState>
           {query.trim()
             ? "Nothing matches that search."
-            : outcome === "failed"
+            : outcome === "failed" && !limited
               ? `Nobody hit a problem, ${range.label}.`
               : `Nothing, ${range.label}.`}
         </EmptyState>
