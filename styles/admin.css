@@ -96,6 +96,8 @@
 
 /* The menu each admin arranges (lib/admin-nav): drag up and down, or into Others. */
 .admin-nav-link.dragging { opacity: 0.4; }
+/* Press and hold to drag on a phone: no link preview or text selection in the way. */
+.admin-sidebar-nav .admin-nav-link { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .admin-nav-link.drop-before { box-shadow: inset 0 2px 0 var(--or); }
 .admin-nav-drop-end { height: 10px; border-radius: 4px; }
 .admin-nav-drop-end.on { box-shadow: inset 0 2px 0 var(--or); }

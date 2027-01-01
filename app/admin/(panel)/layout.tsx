@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { adminJson, clearSession, endSession, fetchAlertCounts, sessionExpiresAt } from "@/lib/admin-api";
@@ -458,6 +458,72 @@ export default function AdminPanelLayout({
     setDropAt(null);
   };
 
+  // Phones: press and hold an item (a moment), then move the finger to drag it; a quick swipe still scrolls.
+  const navRef = useRef<HTMLElement | null>(null);
+  const dropNavRef = useRef(dropNav);
+  useEffect(() => { dropNavRef.current = dropNav; });
+  const touchRef = useRef<{ href: string; x: number; y: number; timer: ReturnType<typeof setTimeout> | null; active: boolean; drop: NavDrop | null } | null>(null);
+  const skipClickRef = useRef(false);
+  const startTouchDrag = (href: string, e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (!t || e.touches.length > 1) return;
+    const state = { href, x: t.clientX, y: t.clientY, timer: null as ReturnType<typeof setTimeout> | null, active: false, drop: null as NavDrop | null };
+    state.timer = setTimeout(() => {
+      state.active = true;
+      setDragging(href);
+      navigator.vibrate?.(10);
+    }, 350);
+    touchRef.current = state;
+  };
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!ready || !nav) return;
+    const end = (e: TouchEvent, cancelled: boolean) => {
+      const state = touchRef.current;
+      touchRef.current = null;
+      if (!state) return;
+      if (state.timer) clearTimeout(state.timer);
+      if (!state.active) return;
+      // The hold was a drag, not a tap: no page opens.
+      skipClickRef.current = true;
+      setTimeout(() => { skipClickRef.current = false; }, 400);
+      if (e.cancelable) e.preventDefault();
+      if (!cancelled && state.drop) dropNavRef.current(state.drop);
+      else { setDragging(null); setDropAt(null); }
+    };
+    const move = (e: TouchEvent) => {
+      const state = touchRef.current;
+      const t = e.touches[0];
+      if (!state || !t) return;
+      if (!state.active) {
+        // Moved before the hold: a scroll. Let it be.
+        if (Math.hypot(t.clientX - state.x, t.clientY - state.y) > 8) { if (state.timer) clearTimeout(state.timer); touchRef.current = null; }
+        return;
+      }
+      e.preventDefault();
+      const box = nav.getBoundingClientRect();
+      if (t.clientY < box.top + 40) nav.scrollTop -= 8;
+      else if (t.clientY > box.bottom - 40) nav.scrollTop += 8;
+      const el = document.elementFromPoint(t.clientX, t.clientY)?.closest<HTMLElement>("[data-nav-href],[data-nav-drop]");
+      const zone = el?.dataset.navDrop;
+      const over = el?.dataset.navHref;
+      if (zone === "others") { state.drop = { to: "others" }; setDropAt("others"); }
+      else if (zone === "end") { state.drop = { to: "main" }; setDropAt("end"); }
+      else if (over) { state.drop = { to: el?.dataset.navPlace === "others" ? "others" : "main", before: over }; setDropAt(over); }
+      else { state.drop = null; setDropAt(null); }
+    };
+    const onEnd = (e: TouchEvent) => end(e, false);
+    const onCancel = (e: TouchEvent) => end(e, true);
+    nav.addEventListener("touchmove", move, { passive: false });
+    nav.addEventListener("touchend", onEnd, { passive: false });
+    nav.addEventListener("touchcancel", onCancel);
+    return () => {
+      nav.removeEventListener("touchmove", move);
+      nav.removeEventListener("touchend", onEnd);
+      nav.removeEventListener("touchcancel", onCancel);
+    };
+  }, [ready]);
+
   const [signingOut, setSigningOut] = useState(false);
   async function handleLogout() {
     if (signingOut) return;
@@ -497,12 +563,19 @@ export default function AdminPanelLayout({
         key={item.href}
         href={item.href}
         draggable
+        data-nav-href={item.href}
+        data-nav-place={place}
+        onTouchStart={(e) => startTouchDrag(item.href, e)}
+        onContextMenu={(e) => { if (touchRef.current) e.preventDefault(); }}
         onDragStart={(e) => { e.dataTransfer.setData("text/plain", item.href); e.dataTransfer.effectAllowed = "move"; setDragging(item.href); }}
         onDragEnd={() => { setDragging(null); setDropAt(null); }}
         onDragOver={(e) => { if (!dragging) return; e.preventDefault(); setDropAt(item.href); }}
         onDrop={(e) => { e.preventDefault(); dropNav({ to: place, before: item.href }); }}
         className={`admin-nav-link ${isActive(item.href) ? "active" : ""}${dragging === item.href ? " dragging" : ""}${dropAt === item.href && dragging !== item.href ? " drop-before" : ""}`}
-        onClick={() => setNavOpen(false)}
+        onClick={(e) => {
+          if (skipClickRef.current) { e.preventDefault(); return; }
+          setNavOpen(false);
+        }}
       >
         <Icon name={item.icon} />
         <span>{item.label}</span>
@@ -544,10 +617,11 @@ export default function AdminPanelLayout({
           <h1>Wheelers</h1>
         </div>
 
-        <nav className="admin-sidebar-nav">
+        <nav className="admin-sidebar-nav" ref={navRef}>
           {main.map((item) => navLink(item, "main"))}
           {dragging ? (
             <div
+              data-nav-drop="end"
               className={`admin-nav-drop-end${dropAt === "end" ? " on" : ""}`}
               onDragOver={(e) => { e.preventDefault(); setDropAt("end"); }}
               onDrop={(e) => { e.preventDefault(); dropNav({ to: "main" }); }}
@@ -555,6 +629,7 @@ export default function AdminPanelLayout({
           ) : null}
           <button
             type="button"
+            data-nav-drop="others"
             className={`admin-nav-link admin-nav-others${dropAt === "others" ? " drop-on" : ""}${othersShown ? " open" : ""}`}
             aria-expanded={othersShown}
             onClick={() => setOthersOpen((open) => !open)}
