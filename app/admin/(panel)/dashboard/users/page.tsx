@@ -65,6 +65,9 @@ function toRideOf(row: AdminUserRow): "went" | "moved" | null {
   return r.movedAt ? "moved" : null;
 }
 
+/** Did the driver ever come online (Timi, 1 Jan 2027)? "" anyone, "yes" came online at least once, "never". */
+type CameOnline = "" | "yes" | "never";
+
 const PAGE_SIZE = 25;
 
 function papersOf(row: AdminUserRow): PaperTab {
@@ -199,6 +202,12 @@ function UsersDirectory() {
     const raw = params.get("ride");
     return raw === "any" || raw === "went" || raw === "moved" ? raw : "";
   });
+  // Drivers only: did they ever come online? With "Referred by", who brought in drivers who never did.
+  const [cameOnline, setCameOnline] = useState<CameOnline>(() => {
+    const raw = params.get("online");
+    return raw === "yes" || raw === "never" ? raw : "";
+  });
+  const onlineOn: CameOnline = role === "driver" ? cameOnline : "";
 
   // Searching or refiltering should start from page one, not page seven.
   const filterKey = buildQuery({
@@ -209,6 +218,7 @@ function UsersDirectory() {
     papers: papersOn === "all" ? undefined : papersOn,
     ref: referrer || undefined,
     ride: toRide || undefined,
+    online: onlineOn || undefined,
     date: dateField === "joined" ? undefined : dateField,
     range: range === "all" ? undefined : range,
     from: range === "custom" ? customFrom || undefined : undefined,
@@ -262,7 +272,7 @@ function UsersDirectory() {
     return counts;
   }, [inDates]);
 
-  const dateMatched = useMemo(() => {
+  const beforeOnline = useMemo(() => {
     if (!inDates) return null;
     const byRide = !toRide ? inDates : inDates.filter((u) => (toRide === "any" ? toRideOf(u) !== null : toRideOf(u) === toRide));
     if (!referrer) return byRide;
@@ -270,6 +280,22 @@ function UsersDirectory() {
     if (referrer === "any") return byRide.filter((u) => u.referredBy);
     return byRide.filter((u) => u.referredBy?.code === referrer);
   }, [inDates, referrer, toRide]);
+
+  // Counted after the code and Drive to Ride filters, so "Gloria · GLORIA" + Never shows who she brought that never came online.
+  const onlineCounts = useMemo(() => {
+    const counts = { yes: 0, never: 0 };
+    for (const u of beforeOnline ?? []) {
+      if (!u.isDriver) continue;
+      if (u.driverFirstOnlineAt) counts.yes += 1;
+      else counts.never += 1;
+    }
+    return counts;
+  }, [beforeOnline]);
+
+  const dateMatched = useMemo(() => {
+    if (!beforeOnline || !onlineOn) return beforeOnline;
+    return beforeOnline.filter((u) => u.isDriver && (onlineOn === "yes" ? Boolean(u.driverFirstOnlineAt) : !u.driverFirstOnlineAt));
+  }, [beforeOnline, onlineOn]);
 
   const paperCounts = useMemo(() => {
     if (!dateMatched || role !== "driver") return undefined;
@@ -388,6 +414,13 @@ function UsersDirectory() {
           <option value="went">Went to Ride, still drivers ({formatNumber(toRideCounts.went)})</option>
           <option value="moved">Moved to riders ({formatNumber(toRideCounts.moved)})</option>
         </select>
+        {role === "driver" ? (
+          <select className="admin-select" value={cameOnline} onChange={(e) => setCameOnline(e.target.value as CameOnline)} aria-label="Came online">
+            <option value="">Came online: anyone</option>
+            <option value="yes">Came online ({formatNumber(onlineCounts.yes)})</option>
+            <option value="never">Never came online ({formatNumber(onlineCounts.never)})</option>
+          </select>
+        ) : null}
       </div>
 
       <div className="admin-toolbar">
@@ -468,6 +501,10 @@ function UsersDirectory() {
         <EmptyState>
           {query
             ? `No users match “${query}”.`
+            : onlineOn
+              ? onlineOn === "never"
+                ? "Every driver here has come online."
+                : "No driver here has come online."
             : toRide
               ? "Nobody here who went from Drive to Ride."
               : referrer
@@ -505,6 +542,7 @@ function UsersDirectory() {
                     </button>
                   </th>
                   {role === "driver" ? <th>Papers sent</th> : null}
+                  {role === "driver" ? <th>Came online</th> : null}
                   <th>Referred by</th>
                   <th>
                     <button
@@ -606,6 +644,20 @@ function UsersDirectory() {
                     <td className="num">{formatNaira(u.walletBalanceNgn)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{dateTime(u.createdAt)}</td>
                     {role === "driver" ? <td style={{ whiteSpace: "nowrap" }}>{u.driverPapersSentAt ? dateTime(u.driverPapersSentAt) : "Not sent"}</td> : null}
+                    {role === "driver" ? (
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {u.driverFirstOnlineAt && u.driverLastOnlineAt ? (
+                          <span className="admin-stack" title={`First online ${dateTime(u.driverFirstOnlineAt)}`}>
+                            <span>{dateTime(u.driverLastOnlineAt)}</span>
+                            <em>{formatNumber(u.driverOnlineHours ?? 0)} h in all</em>
+                          </span>
+                        ) : u.driverFirstOnlineAt === undefined ? (
+                          "—"
+                        ) : (
+                          <em className="admin-sub">Never</em>
+                        )}
+                      </td>
+                    ) : null}
                     <td>
                       {u.referredBy ? (
                         <span className="admin-stack">

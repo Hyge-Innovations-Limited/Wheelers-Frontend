@@ -224,6 +224,10 @@ export interface AdminUserRow {
    * movedAt when the account was moved to a rider. Null for everyone else; absent from older servers.
    */
   driveToRide?: { wentAt: string | null; movedAt: string | null } | null;
+  /** Drivers: first and latest time online (now while online) and hours online in all; null = never came online. Absent on older servers. */
+  driverFirstOnlineAt?: string | null;
+  driverLastOnlineAt?: string | null;
+  driverOnlineHours?: number | null;
 }
 
 export interface PagedResponse<T> {
