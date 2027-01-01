@@ -47,9 +47,11 @@ interface Feed {
   probes?: { count: number; addresses: number; paths: Counted[]; fromWhere: Counted[]; recent: Probe[] };
   /** null for an admin not on ADMIN_ACTIVITY_FULL (server: admin/activity-numbers.ts). */
   summary: { failed: number; people: number; ourFault: number; top: Problem[] } | null;
-  /** Only for those admins: no failed rows, no counts, just each problem and how many people hit it. */
+  /** Only for those admins: each problem with half the people it hit, and the failed rows of those people only. */
   limited?: boolean;
   problems?: Array<{ action: string; message: string; people: number }>;
+  /** Their Failed count (the failed rows they are shown). */
+  failed?: number;
   rows: Row[];
   hasMore: boolean;
   nextBefore: string | null;
@@ -216,7 +218,7 @@ export default function ActivityPage() {
 
   const summary = feed.data?.summary;
   const probes = feed.data?.probes;
-  // Everyone but Timi and Ike (Timi, 31 Dec 2026): the server sends no failed rows and no figures, only what worked.
+  // Everyone but Timi and Ike (Timi, 31 Dec 2026 / 1 Jan 2027): half the people per problem, their failed rows, no figures.
   const limited = feed.data?.limited === true;
 
   return (
@@ -329,17 +331,15 @@ export default function ActivityPage() {
       ) : null}
 
       <div className="act-toolbar">
-        {limited ? null : (
-          <FilterTabs<Outcome>
-            options={[
-              { value: "failed", label: "Failed", count: summary?.failed },
-              { value: "ok", label: "Worked" },
-              { value: "all", label: "Everything" },
-            ]}
-            value={outcome}
-            onChange={setOutcome}
-          />
-        )}
+        <FilterTabs<Outcome>
+          options={[
+            { value: "failed", label: "Failed", count: summary?.failed ?? feed.data?.failed },
+            { value: "ok", label: "Worked" },
+            { value: "all", label: "Everything" },
+          ]}
+          value={outcome}
+          onChange={setOutcome}
+        />
         <div className="act-search">
           <SearchInput value={query} onChange={setQuery} placeholder="Name, phone number or words from the message" />
         </div>
@@ -352,7 +352,7 @@ export default function ActivityPage() {
         <EmptyState>
           {query.trim()
             ? "Nothing matches that search."
-            : outcome === "failed" && !limited
+            : outcome === "failed"
               ? `Nobody hit a problem, ${range.label}.`
               : `Nothing, ${range.label}.`}
         </EmptyState>
