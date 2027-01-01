@@ -8,6 +8,7 @@ import { ACCOUNT_PAGE, AdminSessionProvider, SUPPORT_HOME, SUPPORT_PAGES, adminM
 import { ScreenGuard } from "@/components/admin/screen-guard";
 import { SeenLayer } from "@/components/admin/seen-mark";
 import { AskAccess } from "@/components/admin/ask-access";
+import { arrangeNav, loadNavLayout, moveNav, saveNavLayout, type NavDrop, type NavLayout } from "@/lib/admin-nav";
 import { ADMIN_APP_PUSH_EVENT, adminApp, adminPushKey, askAppForPush, registerAppPush, unregisterAppPush } from "@/lib/admin-app";
 import "../../../styles/admin.css";
 
@@ -189,6 +190,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M10.3 15H7a4 4 0 0 0-4 4v2" />
       <circle cx="17" cy="17" r="3" />
       <path d="M21 21l-1.9-1.9" />
+    </>
+  ),
+  others: (
+    <>
+      <circle cx="5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="19" cy="12" r="1.2" />
     </>
   ),
   logout: (
@@ -429,6 +437,27 @@ export default function AdminPanelLayout({
     return () => window.removeEventListener(ADMIN_APP_PUSH_EVENT, onApp);
   }, [ready, adminKey, mustFixAccount]);
 
+  // The menu as this admin arranged it (lib/admin-nav): dragged up and down, or into Others.
+  const navItems = (isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog)))
+    .filter((item) => !item.needs || may(item.needs) || !HIDDEN_WHEN_OFF.includes(item.needs));
+  const navUser = admin?.username;
+  // What this admin moved this visit; before that (or for another admin signing in) what the browser kept.
+  const [navMoved, setNavMoved] = useState<{ user: string | undefined; layout: NavLayout } | null>(null);
+  const navLayout = navMoved && navMoved.user === navUser ? navMoved.layout : loadNavLayout(navUser);
+  const [othersOpen, setOthersOpen] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  // Where the dragged item would land: before this href, "others", or "end" (the bottom of the menu).
+  const [dropAt, setDropAt] = useState<string | null>(null);
+  const dropNav = (drop: NavDrop) => {
+    if (!dragging) return;
+    const next = moveNav(navItems, navLayout, dragging, drop);
+    setNavMoved({ user: navUser, layout: next });
+    saveNavLayout(navUser, next);
+    if (drop.to === "others") setOthersOpen(true);
+    setDragging(null);
+    setDropAt(null);
+  };
+
   const [signingOut, setSigningOut] = useState(false);
   async function handleLogout() {
     if (signingOut) return;
@@ -452,6 +481,35 @@ export default function AdminPanelLayout({
   const isActive = (href: string) =>
     pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(href))
     || (href === "/admin/dashboard/drivers" && (pathname.startsWith("/admin/dashboard/driver-papers") || pathname.startsWith("/admin/dashboard/vehicle-changes")));
+
+  const { main, others } = arrangeNav(navItems, navLayout);
+  // Open when tapped, while something is dragged onto it, or when the page open is inside it.
+  const othersShown = othersOpen || others.some((item) => isActive(item.href));
+  const badgeFor = (item: (typeof NAV_ITEMS)[number]) =>
+    item.badge === "alerts" ? liveAlerts : item.badge === "support" ? supportWaiting : item.badge === "flags" ? teamFlags : 0;
+  // A badge inside Others shows on Others too, so an alert is never tucked away.
+  const othersBadge = others.reduce((sum, item) => sum + badgeFor(item), 0);
+  const navLink = (item: (typeof NAV_ITEMS)[number], place: NavDrop["to"]) => {
+    const count = badgeFor(item);
+    const cap = item.badge === "support" ? 9 : 99;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        draggable
+        onDragStart={(e) => { e.dataTransfer.setData("text/plain", item.href); e.dataTransfer.effectAllowed = "move"; setDragging(item.href); }}
+        onDragEnd={() => { setDragging(null); setDropAt(null); }}
+        onDragOver={(e) => { if (!dragging) return; e.preventDefault(); setDropAt(item.href); }}
+        onDrop={(e) => { e.preventDefault(); dropNav({ to: place, before: item.href }); }}
+        className={`admin-nav-link ${isActive(item.href) ? "active" : ""}${dragging === item.href ? " dragging" : ""}${dropAt === item.href && dragging !== item.href ? " drop-before" : ""}`}
+        onClick={() => setNavOpen(false)}
+      >
+        <Icon name={item.icon} />
+        <span>{item.label}</span>
+        {count > 0 ? <span className="admin-nav-badge">{count > cap ? `${cap}+` : count}</span> : null}
+      </Link>
+    );
+  };
 
   return (
     <div className={`admin-layout${navOpen ? " nav-open" : ""}`}>
@@ -487,30 +545,35 @@ export default function AdminPanelLayout({
         </div>
 
         <nav className="admin-sidebar-nav">
-          {(isSupport ? SUPPORT_NAV : NAV_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && (!item.blogOnly || admin?.canBlog))).filter((item) => !item.needs || may(item.needs) || !HIDDEN_WHEN_OFF.includes(item.needs)).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`admin-nav-link ${isActive(item.href) ? "active" : ""}`}
-              onClick={() => setNavOpen(false)}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              {item.badge === "alerts" && liveAlerts > 0 ? (
-                <span className="admin-nav-badge">
-                  {liveAlerts > 99 ? "99+" : liveAlerts}
-                </span>
-              ) : null}
-              {item.badge === "support" && supportWaiting > 0 ? (
-                <span className="admin-nav-badge">{supportWaiting > 9 ? "9+" : supportWaiting}</span>
-              ) : null}
-              {item.badge === "flags" && teamFlags > 0 ? (
-                <span className="admin-nav-badge">
-                  {teamFlags > 99 ? "99+" : teamFlags}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+          {main.map((item) => navLink(item, "main"))}
+          {dragging ? (
+            <div
+              className={`admin-nav-drop-end${dropAt === "end" ? " on" : ""}`}
+              onDragOver={(e) => { e.preventDefault(); setDropAt("end"); }}
+              onDrop={(e) => { e.preventDefault(); dropNav({ to: "main" }); }}
+            />
+          ) : null}
+          <button
+            type="button"
+            className={`admin-nav-link admin-nav-others${dropAt === "others" ? " drop-on" : ""}${othersShown ? " open" : ""}`}
+            aria-expanded={othersShown}
+            onClick={() => setOthersOpen((open) => !open)}
+            onDragOver={(e) => { e.preventDefault(); setDropAt("others"); }}
+            onDrop={(e) => { e.preventDefault(); dropNav({ to: "others" }); }}
+          >
+            <Icon name="others" />
+            <span>Others</span>
+            {othersBadge > 0 ? <span className="admin-nav-badge">{othersBadge > 99 ? "99+" : othersBadge}</span> : null}
+            <svg className="admin-nav-chevron" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+          {othersShown ? (
+            <div className="admin-nav-sub">
+              {others.map((item) => navLink(item, "others"))}
+              {others.length === 0 ? <div className="admin-nav-hint">Drag pages here</div> : null}
+            </div>
+          ) : null}
         </nav>
 
         <div className="admin-sidebar-footer">
