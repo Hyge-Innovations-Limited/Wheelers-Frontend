@@ -283,11 +283,16 @@ function UsersDirectory() {
 
   // Counted after the code and Drive to Ride filters, so "Gloria · GLORIA" + Never shows who she brought that never came online.
   const onlineCounts = useMemo(() => {
-    const counts = { yes: 0, never: 0 };
+    const counts = { yes: 0, yesCode: 0, never: 0, neverCode: 0 };
     for (const u of beforeOnline ?? []) {
       if (!u.isDriver) continue;
-      if (u.driverFirstOnlineAt) counts.yes += 1;
-      else counts.never += 1;
+      if (u.driverFirstOnlineAt) {
+        counts.yes += 1;
+        if (u.referredBy) counts.yesCode += 1;
+      } else {
+        counts.never += 1;
+        if (u.referredBy) counts.neverCode += 1;
+      }
     }
     return counts;
   }, [beforeOnline]);
@@ -417,8 +422,12 @@ function UsersDirectory() {
         {role === "driver" ? (
           <select className="admin-select" value={cameOnline} onChange={(e) => setCameOnline(e.target.value as CameOnline)} aria-label="Came online">
             <option value="">Came online: anyone</option>
-            <option value="yes">Came online ({formatNumber(onlineCounts.yes)})</option>
-            <option value="never">Never came online ({formatNumber(onlineCounts.never)})</option>
+            <option value="yes">
+              {`Came online (${formatNumber(onlineCounts.yes)}: ${formatNumber(onlineCounts.yesCode)} with a code, ${formatNumber(onlineCounts.yes - onlineCounts.yesCode)} without)`}
+            </option>
+            <option value="never">
+              {`Never came online (${formatNumber(onlineCounts.never)}: ${formatNumber(onlineCounts.neverCode)} with a code, ${formatNumber(onlineCounts.never - onlineCounts.neverCode)} without)`}
+            </option>
           </select>
         ) : null}
       </div>
@@ -522,6 +531,8 @@ function UsersDirectory() {
               <thead>
                 <tr>
                   <th>User</th>
+                  <th>Referred by</th>
+                  {role === "driver" ? <th>Came online</th> : null}
                   <th>WhatsApp / contact</th>
                   <th>Role</th>
                   <th>Device</th>
@@ -542,8 +553,6 @@ function UsersDirectory() {
                     </button>
                   </th>
                   {role === "driver" ? <th>Papers sent</th> : null}
-                  {role === "driver" ? <th>Came online</th> : null}
-                  <th>Referred by</th>
                   <th>
                     <button
                       type="button"
@@ -581,6 +590,34 @@ function UsersDirectory() {
                         </span>
                       )}
                     </td>
+                    <td>
+                      {u.referredBy ? (
+                        <span className="admin-stack">
+                          {canOpen && u.referredBy.referrerId && u.referredBy.referrerName !== "Wheelers" ? (
+                            <Link href={`/admin/dashboard/referrals/${u.referredBy.referrerId}`}>{u.referredBy.referrerName ?? "—"}</Link>
+                          ) : (
+                            <span>{u.referredBy.referrerName ?? "—"}</span>
+                          )}
+                          <em>{u.referredBy.code}</em>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    {role === "driver" ? (
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {u.driverFirstOnlineAt && u.driverLastOnlineAt ? (
+                          <span className="admin-stack" title={`First online ${dateTime(u.driverFirstOnlineAt)}`}>
+                            <span>{dateTime(u.driverLastOnlineAt)}</span>
+                            <em>{formatNumber(u.driverOnlineHours ?? 0)} h in all</em>
+                          </span>
+                        ) : u.driverFirstOnlineAt === undefined ? (
+                          "—"
+                        ) : (
+                          <em className="admin-sub">Never</em>
+                        )}
+                      </td>
+                    ) : null}
                     <td>
                       {/* Most riders arrive through WhatsApp and never set an
                           email, so the number is the identity — lead with it. */}
@@ -644,34 +681,6 @@ function UsersDirectory() {
                     <td className="num">{formatNaira(u.walletBalanceNgn)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{dateTime(u.createdAt)}</td>
                     {role === "driver" ? <td style={{ whiteSpace: "nowrap" }}>{u.driverPapersSentAt ? dateTime(u.driverPapersSentAt) : "Not sent"}</td> : null}
-                    {role === "driver" ? (
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        {u.driverFirstOnlineAt && u.driverLastOnlineAt ? (
-                          <span className="admin-stack" title={`First online ${dateTime(u.driverFirstOnlineAt)}`}>
-                            <span>{dateTime(u.driverLastOnlineAt)}</span>
-                            <em>{formatNumber(u.driverOnlineHours ?? 0)} h in all</em>
-                          </span>
-                        ) : u.driverFirstOnlineAt === undefined ? (
-                          "—"
-                        ) : (
-                          <em className="admin-sub">Never</em>
-                        )}
-                      </td>
-                    ) : null}
-                    <td>
-                      {u.referredBy ? (
-                        <span className="admin-stack">
-                          {canOpen && u.referredBy.referrerId && u.referredBy.referrerName !== "Wheelers" ? (
-                            <Link href={`/admin/dashboard/referrals/${u.referredBy.referrerId}`}>{u.referredBy.referrerName ?? "—"}</Link>
-                          ) : (
-                            <span>{u.referredBy.referrerName ?? "—"}</span>
-                          )}
-                          <em>{u.referredBy.code}</em>
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
                     <td style={{ whiteSpace: "nowrap" }}>{u.lastRideAt ? dateTime(u.lastRideAt) : "—"}</td>
                   </tr>
                 ))}
