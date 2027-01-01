@@ -43,18 +43,20 @@ const PAGE_SIZE = 25;
 function RidesTable() {
   const params = useSearchParams();
   const [status, setStatus] = useState(params.get("status") ?? "all");
+  // Unique requests (Timi, 1 Jan 2027): one rider's repeated searches for the same trip shown as one row.
+  const [unique, setUnique] = useState(params.get("unique") === "1");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
   const query = useDebounced(search);
 
   useEffect(() => {
     setOffset(0);
-  }, [query, status]);
+  }, [query, status, unique]);
 
-  const path = `/admin/rides${buildQuery({ status, q: query, limit: PAGE_SIZE, offset })}`;
+  const path = `/admin/rides${buildQuery({ status, q: query, limit: PAGE_SIZE, offset, ...(unique ? { unique: 1 } : {}) })}`;
   // Rides is the page an operator watches during a shift, so it re-reads
   // itself rather than going stale behind them.
-  const { data, error, loading, refresh } = useAdminData<PagedResponse<AdminRideRow>>(
+  const { data, error, loading, refresh } = useAdminData<PagedResponse<AdminRideRow> & { requests?: number }>(
     path,
     [],
     { refreshMs: 20_000 },
@@ -64,7 +66,13 @@ function RidesTable() {
     <>
       <PageHeader
         title="Rides"
-        subtitle={data ? `${formatNumber(data.total)} matching rides` : "Every request, matched or not"}
+        subtitle={
+          !data
+            ? "Every request, matched or not"
+            : unique && typeof data.requests === "number"
+              ? `${formatNumber(data.total)} unique requests · ${formatNumber(data.requests)} rides`
+              : `${formatNumber(data.total)} matching rides`
+        }
       />
 
       <div className="admin-toolbar">
@@ -75,6 +83,10 @@ function RidesTable() {
               {s === "all" ? "All statuses" : humanise(s)}
             </option>
           ))}
+        </select>
+        <select className="admin-select" value={unique ? "unique" : "every"} onChange={(e) => setUnique(e.target.value === "unique")}>
+          <option value="every">Every ride</option>
+          <option value="unique">Unique requests</option>
         </select>
       </div>
 
@@ -118,6 +130,7 @@ function RidesTable() {
                     <td>
                       <span className={statusBadgeClass(r.status)}>{humanise(r.status)}</span>
                       {r.cancelReason ? <em className="admin-sub">{r.cancelReason}</em> : null}
+                      {r.tries && r.tries > 1 ? <em className="admin-sub">{r.tries} tries</em> : null}
                     </td>
                     <td>
                       <Link href={`/admin/dashboard/users/${r.riderId}`} className="admin-user-link">

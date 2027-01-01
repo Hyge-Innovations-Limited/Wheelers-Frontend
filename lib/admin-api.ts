@@ -255,6 +255,8 @@ export interface AdminRideRow {
   createdAt: string;
   completedAt: string | null;
   cancelledAt: string | null;
+  /** With unique=1 only: how many times the rider asked for this trip (this row is the newest try). */
+  tries?: number;
 }
 
 /** One device a person uses (collected for their profile). */
